@@ -555,6 +555,9 @@ export function extractInstagramDetailedData(
 
     if (keys.includes('clave_metrica') && keys.includes('valor_actual')) {
       detectedSources.push('Rendimiento cuenta');
+      const totalRows = records.filter((r) => /total|last_28d/i.test(r.periodo || ''));
+      const targetRows = totalRows.length > 0 ? totalRows : records;
+
       const snap: InstagramAccountSnapshotInput = {
         periodLabel: '',
         followers: 0,
@@ -565,18 +568,34 @@ export function extractInstagramDetailedData(
         interactions: 0,
         engagementRate: '',
       };
-      for (const r of records) {
-        if (!snap.periodLabel && r.periodo) {
+      for (const r of targetRows) {
+        if (r.periodo) {
           const match = /\(([^)]+)\)/.exec(r.periodo);
           snap.periodLabel = match ? match[1] : r.periodo;
         }
-        if (r.clave_metrica === 'instagram_account_follows_count') snap.followers = toInt(r.valor_actual);
-        if (r.clave_metrica === 'instagram_account_impressions_unique_count') snap.reach = toInt(r.valor_actual);
-        if (r.clave_metrica === 'reach_by_follow_type_non_followers') snap.nonFollowerReach = toInt(r.valor_actual);
-        if (r.clave_metrica === 'instagram_organic_account_content_views_count') snap.views = toInt(r.valor_actual);
-        if (r.clave_metrica === 'instagram_account_profile_visits_count') snap.profileVisits = toInt(r.valor_actual);
-        if (r.clave_metrica === 'ig_total_account_interactions_count') snap.interactions = toInt(r.valor_actual);
-        if (r.clave_metrica === 'ig_account_engagement_rate' && r.valor_actual) {
+        if (r.clave_metrica === 'instagram_account_follows_count' && toInt(r.valor_actual) > 0) {
+          snap.followers = toInt(r.valor_actual);
+        }
+        if (r.clave_metrica === 'instagram_account_impressions_unique_count' && toInt(r.valor_actual) > 0) {
+          snap.reach = toInt(r.valor_actual);
+        }
+        if (r.clave_metrica === 'reach_by_follow_type_non_followers' && toInt(r.valor_actual) > 0) {
+          snap.nonFollowerReach = toInt(r.valor_actual);
+        }
+        if (r.clave_metrica === 'instagram_organic_account_content_views_count' && toInt(r.valor_actual) > 0) {
+          snap.views = toInt(r.valor_actual);
+        }
+        if (r.clave_metrica === 'instagram_account_profile_visits_count' && toInt(r.valor_actual) > 0) {
+          snap.profileVisits = toInt(r.valor_actual);
+        }
+        if (r.clave_metrica === 'ig_total_account_interactions_count' && toInt(r.valor_actual) > 0) {
+          snap.interactions = toInt(r.valor_actual);
+        }
+        if (
+          r.clave_metrica === 'ig_account_engagement_rate' &&
+          r.valor_actual &&
+          r.valor_actual.toLowerCase() !== 'sin dato'
+        ) {
           snap.engagementRate = r.valor_actual;
         }
       }
@@ -608,13 +627,15 @@ export function extractInstagramDetailedData(
       detectedSources.push(`Publicaciones (${records.length})`);
       for (const r of records) {
         const postId = (r.post_id || r.link || `${r.fecha}-${posts.length}`).trim();
-        const rawText = (r.caption_completo || r.descripcion_contenido || '').trim();
+        const cap = r.caption_completo && r.caption_completo.toLowerCase() !== 'sin dato' ? r.caption_completo : '';
+        const desc = r.descripcion_contenido && r.descripcion_contenido.toLowerCase() !== 'sin dato' ? r.descripcion_contenido : '';
+        const rawText = (cap || desc).trim();
         const eng = Number(r.tasa_engagement || 0);
         posts.push({
           postId,
           publishedAt: r.fecha || new Date().toISOString(),
-          tipoPost: r.tipo_post || 'post',
-          tipoMedia: r.tipo_media || 'CAROUSEL',
+          tipoPost: (r.tipo_post || 'post').toLowerCase(),
+          tipoMedia: (r.tipo_media || 'CAROUSEL').toUpperCase(),
           link: r.link || '',
           captionSummary: rawText.slice(0, 600),
           likes: toInt(r.likes),

@@ -181,20 +181,32 @@ export async function POST(req: Request) {
     }
 
     if (snap) {
-      await prisma.socialMetric.create({
-        data: {
-          platform: 'Instagram',
-          periodLabel: sanitizeTextInput(snap.periodLabel || 'Últimos 28 días', 60),
-          followers: Math.max(0, Math.round(snap.followers || 0)),
-          reach: Math.max(0, Math.round(snap.reach || 0)),
-          nonFollowerReach: Math.max(0, Math.round(snap.nonFollowerReach || 0)),
-          views: Math.max(0, Math.round(snap.views || 0)),
-          profileVisits: Math.max(0, Math.round(snap.profileVisits || 0)),
-          interactions: Math.max(0, Math.round(snap.interactions || 0)),
-          engagementRate: sanitizeTextInput(snap.engagementRate || '', 20),
-          notes: `Importación IA (${posts.length} posts · ${daily.length} días)`,
-        },
+      const safePeriod = sanitizeTextInput(snap.periodLabel || 'Últimos 28 días', 60);
+      const existingSnap = await prisma.socialMetric.findFirst({
+        where: { platform: 'Instagram', periodLabel: safePeriod },
       });
+
+      const snapData = {
+        platform: 'Instagram',
+        periodLabel: safePeriod,
+        followers: Math.max(0, Math.round(snap.followers || 0)),
+        reach: Math.max(0, Math.round(snap.reach || 0)),
+        nonFollowerReach: Math.max(0, Math.round(snap.nonFollowerReach || 0)),
+        views: Math.max(0, Math.round(snap.views || 0)),
+        profileVisits: Math.max(0, Math.round(snap.profileVisits || 0)),
+        interactions: Math.max(0, Math.round(snap.interactions || 0)),
+        engagementRate: sanitizeTextInput(snap.engagementRate || '', 20),
+        notes: `Importación IA (${posts.length} posts · ${daily.length} días)`,
+      };
+
+      if (existingSnap) {
+        await prisma.socialMetric.update({
+          where: { id: existingSnap.id },
+          data: snapData,
+        });
+      } else {
+        await prisma.socialMetric.create({ data: snapData });
+      }
     }
 
     return NextResponse.json({

@@ -108,14 +108,38 @@ function classifyTopic(text: string): string {
   return 'Catálogo General';
 }
 
+function formatMediaLabel(media: string): string {
+  const m = media.toUpperCase();
+  if (m === 'CAROUSEL') return 'Carrusel';
+  if (m === 'IMAGE') return 'Imagen';
+  if (m === 'VIDEO' || m === 'REEL') return 'Reel / Video';
+  return media;
+}
+
 function getTimeSlot(dateStr: string): string {
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return 'Sin horario';
-  const h = d.getHours();
-  if (h >= 6 && h < 12) return 'Mañana (06:00 - 12:00)';
-  if (h >= 12 && h < 18) return 'Tarde (12:00 - 18:00)';
-  if (h >= 18 && h <= 23) return 'Noche (18:00 - 24:00)';
-  return 'Madrugada (00:00 - 06:00)';
+  const trimmed = dateStr.trim();
+  // Date-only strings (e.g. 2026-12-03) have no hour information
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return 'Sin hora registrada';
+  }
+  const isoCandidate = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(trimmed)
+    ? `${trimmed.replace(' ', 'T')}Z`
+    : trimmed;
+  const d = new Date(isoCandidate);
+  if (Number.isNaN(d.getTime())) return 'Sin hora registrada';
+
+  // Convert to Uruguay local time (America/Montevideo, UTC-3)
+  const uyHourStr = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Montevideo',
+    hour: '2-digit',
+    hour12: false,
+  }).format(d);
+  const h = Number(uyHourStr) % 24;
+
+  if (h >= 6 && h < 12) return 'Mañana (06:00 - 12:00 UY)';
+  if (h >= 12 && h < 18) return 'Tarde (12:00 - 18:00 UY)';
+  if (h >= 18 && h <= 23) return 'Noche (18:00 - 24:00 UY)';
+  return 'Madrugada (00:00 - 06:00 UY)';
 }
 
 function statusFromScore(score: number): PillarStatus {
@@ -245,30 +269,33 @@ export function runInstagramInBrowserAi(
   }
 
   const byTopic: TopicBreakdown[] = Array.from(topicMap.entries())
-    .map(([topic, t]) => ({
-      topic,
-      postsCount: t.postsCount,
-      avgReach: Math.round(t.reach / t.postsCount),
-      avgViews: Math.round(t.views / t.postsCount),
-      avgProfileVisits: Number((t.visits / t.postsCount).toFixed(1)),
-      avgSaves: Number((t.saves / t.postsCount).toFixed(1)),
-      avgInteractions: Number((t.interactions / t.postsCount).toFixed(1)),
-      avgNewFollowers: Number((t.newFollowers / t.postsCount).toFixed(1)),
-      responseRatePercent:
-        t.reach > 0 ? Number((((t.visits + t.interactions + t.saves) / t.reach) * 100).toFixed(2)) : 0,
-    }))
-    .sort((a, b) => b.responseRatePercent - a.responseRatePercent);
+    .map(([topic, t]) => {
+      const denom = Math.max(t.reach, t.visits);
+      const rawResp = denom > 0 ? ((t.visits + t.interactions + t.saves) / denom) * 100 : 0;
+      return {
+        topic,
+        postsCount: t.postsCount,
+        avgReach: Math.round(t.reach / t.postsCount),
+        avgViews: Math.round(t.views / t.postsCount),
+        avgProfileVisits: Number((t.visits / t.postsCount).toFixed(1)),
+        avgSaves: Number((t.saves / t.postsCount).toFixed(1)),
+        avgInteractions: Number((t.interactions / t.postsCount).toFixed(1)),
+        avgNewFollowers: Number((t.newFollowers / t.postsCount).toFixed(1)),
+        responseRatePercent: Number(Math.min(100, rawResp).toFixed(2)),
+      };
+    })
+    .sort((a, b) => b.avgProfileVisits - a.avgProfileVisits || b.responseRatePercent - a.responseRatePercent);
 
   const byFormat: FormatBreakdown[] = Array.from(formatMap.entries())
     .map(([format, f]) => ({
-      format,
+      format: formatMediaLabel(format),
       postsCount: f.postsCount,
       avgReach: Math.round(f.reach / f.postsCount),
       avgProfileVisits: Number((f.visits / f.postsCount).toFixed(1)),
       avgInteractions: Number((f.interactions / f.postsCount).toFixed(1)),
       avgNewFollowers: Number((f.newFollowers / f.postsCount).toFixed(1)),
     }))
-    .sort((a, b) => b.avgReach - a.avgReach);
+    .sort((a, b) => b.postsCount - a.postsCount || b.avgReach - a.avgReach);
 
   const byTimeSlot: TimeSlotPerformance[] = Array.from(timeMap.entries())
     .map(([slotLabel, s]) => ({
@@ -279,15 +306,15 @@ export function runInstagramInBrowserAi(
     }))
     .sort((a, b) => b.avgReach - a.avgReach);
 
-  // Scores (0 - 100)
+  // Realistic Scores (0 - 100)
   const distScore = !hasData
     ? 0
     : Math.min(
         100,
         Math.round(
-          (nonFollowerSharePercent > 60 ? 45 : Math.round(nonFollowerSharePercent * 0.7)) +
-            (avgReachPerPost >= 150 ? 35 : Math.round((avgReachPerPost / 150) * 35)) +
-            (viewsPerPerson >= 2 ? 20 : Math.round((viewsPerPerson / 2) * 20))
+          (nonFollowerSharePercent > 70 ? 40 : Math.round(nonFollowerSharePercent * 0.55)) +
+            (avgReachPerPost >= 250 ? 40 : Math.round((avgReachPerPost / 250) * 40)) +
+            (viewsPerPerson >= 2.5 ? 20 : Math.round((viewsPerPerson / 2.5) * 20))
         )
       );
 
@@ -296,9 +323,9 @@ export function runInstagramInBrowserAi(
     : Math.min(
         100,
         Math.round(
-          (profileVisitRatePercent >= 5 ? 45 : Math.round((profileVisitRatePercent / 5) * 45)) +
-            (engagementRatePercent >= 2 ? 35 : Math.round((engagementRatePercent / 2) * 35)) +
-            (saveRatePercent >= 1 ? 20 : Math.round((saveRatePercent / 1) * 20))
+          (profileVisitRatePercent >= 8 ? 45 : Math.round((profileVisitRatePercent / 8) * 45)) +
+            (engagementRatePercent >= 3 ? 35 : Math.round((engagementRatePercent / 3) * 35)) +
+            (saveRatePercent >= 1.5 ? 20 : Math.round((saveRatePercent / 1.5) * 20))
         )
       );
 
@@ -307,35 +334,50 @@ export function runInstagramInBrowserAi(
     : Math.min(
         100,
         Math.round(
-          (visitToFollowerRatePercent >= 10
+          (visitToFollowerRatePercent >= 12
             ? 50
-            : Math.round((visitToFollowerRatePercent / 10) * 50)) +
-            (netFollowersGained >= 100 ? 50 : Math.round((Math.max(0, netFollowersGained) / 100) * 50))
+            : Math.round((visitToFollowerRatePercent / 12) * 50)) +
+            (netFollowersGained >= 300 ? 50 : Math.round((Math.max(0, netFollowersGained) / 300) * 50))
         )
       );
 
-  const bestFormatForReach = byFormat[0]?.format || 'CAROUSEL';
-  const bestTimeSlot = byTimeSlot[0]?.slotLabel || 'Noche (18:00 - 24:00)';
-  const bestTopicForResponse = byTopic[0]?.topic || 'Fútbol Uruguayo';
+  // Prefer formats & catalog topics with >= 2 posts (exclude single-post promos/ads from catalog recommendation)
+  const reliableFormats = byFormat.filter((f) => f.postsCount >= 2);
+  const bestFormatForReach = (reliableFormats[0] ?? byFormat[0])?.format || 'Carrusel';
+
+  const reliableSlots = byTimeSlot.filter((s) => s.slotLabel !== 'Sin hora registrada');
+  const bestTimeSlot = (reliableSlots[0] ?? byTimeSlot[0])?.slotLabel || 'Noche (18:00 - 24:00 UY)';
+
+  const organicCatalogTopics = byTopic.filter(
+    (t) => t.topic !== 'Sorteos y Promos' && t.postsCount >= 2
+  );
+  const bestTopicForResponse =
+    (organicCatalogTopics[0] ?? byTopic[0])?.topic || 'Fútbol Uruguayo';
   const bestTopicForGrowth =
-    [...byTopic].sort((a, b) => b.avgNewFollowers - a.avgNewFollowers)[0]?.topic ||
-    bestTopicForResponse;
+    [...(organicCatalogTopics.length > 0 ? organicCatalogTopics : byTopic)].sort(
+      (a, b) => b.avgNewFollowers - a.avgNewFollowers
+    )[0]?.topic || bestTopicForResponse;
+
+  const weakestCatalogTopic =
+    organicCatalogTopics.length >= 2
+      ? organicCatalogTopics[organicCatalogTopics.length - 1]
+      : null;
 
   const distDiagnosis =
     nonFollowerSharePercent >= 75
-      ? `Excelente llegada a público nuevo (${nonFollowerSharePercent}% no seguidores). Tu contenido está saliendo de tu burbuja.`
+      ? `Excelente llegada a público nuevo (${nonFollowerSharePercent}% no seguidores), aunque el alcance orgánico por post promedia ${avgReachPerPost} cuentas.`
       : avgReachPerPost > 0
-        ? `Alcance promedio de ${avgReachPerPost} cuentas por post. Probá mejorar los primeros 2 segundos / primera foto de portada.`
+        ? `Alcance promedio de ${avgReachPerPost} cuentas por post. Probá mejorar la primera foto de portada para frenar el scroll.`
         : 'Subí tus CSV de rendimiento para diagnosticar tu distribución.';
 
   const respDiagnosis =
     profileVisitRatePercent >= 5
-      ? `Muy buena intención de compra: ${profileVisitRatePercent}% de quienes te ven entran a tu perfil (promedio alto para ecommerce).`
+      ? `Muy buena intención de compra (${profileVisitRatePercent}% entra a tu perfil), liderada por "${bestTopicForResponse}".`
       : `Solo ${profileVisitRatePercent}% entra a tu perfil tras ver un post. Sumá llamados claros a la acción ("Link en bio / Escribinos talle").`;
 
   const growthDiagnosis =
     visitToFollowerRatePercent >= 10
-      ? `Gran conversión de perfil: ${visitToFollowerRatePercent}% de los visitantes te terminan siguiendo.`
+      ? `Buena conversión de perfil: ${visitToFollowerRatePercent}% de los visitantes te terminan siguiendo.`
       : `De cada 100 visitas al perfil, te siguen ${visitToFollowerRatePercent}. Reforzá tu bio, destacadas con stock y precios claros.`;
 
   const topPostsDistribution = [...posts].sort((a, b) => b.alcance - a.alcance).slice(0, 5);
@@ -348,21 +390,27 @@ export function runInstagramInBrowserAi(
 
   const tomorrowPlan: TomorrowRecommendation[] = [];
   if (hasData) {
+    const topCatalog = organicCatalogTopics[0] ?? byTopic[0];
     tomorrowPlan.push({
       priority: 'Alta',
       pillar: 'Respuesta',
-      title: `Publicá mañana un ${bestFormatForReach} sobre "${bestTopicForResponse}"`,
-      action: `Subí un ${bestFormatForReach} mostrando frente, escudo y espalda con dorsal en ${bestTimeSlot}.`,
-      reason: `Es la categoría con mayor tasa de respuesta (${byTopic[0]?.responseRatePercent ?? 0}% entre visitas al perfil, guardados e interacciones).`,
+      title: `Publicá mañana un ${bestFormatForReach} de "${bestTopicForResponse}"`,
+      action: `Subí un ${bestFormatForReach} mostrando frente, escudo y espalda con dorsal${bestTimeSlot !== 'Sin hora registrada' ? ` en ${bestTimeSlot}` : ''}.`,
+      reason: `Entre tus publicaciones de catálogo, "${bestTopicForResponse}" promedia ${topCatalog?.avgProfileVisits ?? 0} visitas al perfil por post (${topCatalog?.postsCount ?? 0} posts analizados).`,
     });
 
-    if (profileVisitRatePercent < 6) {
+    if (
+      weakestCatalogTopic &&
+      topCatalog &&
+      weakestCatalogTopic.topic !== topCatalog.topic &&
+      weakestCatalogTopic.avgProfileVisits < topCatalog.avgProfileVisits * 0.35
+    ) {
       tomorrowPlan.push({
         priority: 'Alta',
         pillar: 'Respuesta',
-        title: 'Agregá CTA de compra en la última foto y en la primera línea del copy',
-        action: 'Incluí "Talles S a XXL · Envío a todo Uruguay · Link en bio" visible en la última placa del carrusel.',
-        reason: `Tu alcance es alto (${totalReach.toLocaleString('es-UY')}), pero convertir más vistas en visitas al perfil dispara las consultas.`,
+        title: `Ajustá el enfoque de "${weakestCatalogTopic.topic}"`,
+        action: `Tus ${weakestCatalogTopic.postsCount} posts de "${weakestCatalogTopic.topic}" promedian solo ${weakestCatalogTopic.avgProfileVisits} visitas al perfil. Probá mostrarlos puestos o con precio/talle visible en portada.`,
+        reason: `Comparado con "${topCatalog.topic}" (${topCatalog.avgProfileVisits} visitas/post), ahí estás perdiendo intención de compra.`,
       });
     }
 
