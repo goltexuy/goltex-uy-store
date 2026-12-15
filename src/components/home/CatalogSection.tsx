@@ -1,6 +1,7 @@
 'use client';
 // ./src/components/CatalogSection.tsx
 import { Zap, SlidersHorizontal, RotateCcw, Search, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useStore, SortOption } from '../../context/StoreContext';
 import {
   ALL_SIZES,
@@ -169,13 +170,21 @@ export function CatalogSection() {
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => setActiveCategory(cat)}
-                    className={`px-3.5 py-1.5 rounded-[6px] text-[13px] font-semibold transition-colors whitespace-nowrap ${
+                    className={`relative px-3.5 py-1.5 rounded-[6px] text-[13px] font-semibold transition-colors whitespace-nowrap ${
                       isSelected
-                        ? 'bg-[#0284C7] text-white'
+                        ? 'text-white'
                         : 'bg-[#F1F5F9] text-[#0B0D10] hover:bg-[#E2E8F0]'
                     }`}
                   >
-                    {CATEGORY_LABELS[cat]}
+                    {isSelected && (
+                      <motion.span
+                        layoutId="catalog-category-pill"
+                        transition={{ type: 'spring', bounce: 0.18, duration: 0.36 }}
+                        className="absolute inset-0 rounded-[6px] bg-[#0284C7]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{CATEGORY_LABELS[cat]}</span>
                   </button>
                 );
               })}

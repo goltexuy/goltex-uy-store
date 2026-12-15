@@ -2,6 +2,7 @@
 // ./src/components/ProductCard.tsx
 import React from 'react';
 import { Heart, ShoppingCart, Zap } from 'lucide-react';
+import { motion } from 'motion/react';
 import { ALL_SIZES, JerseyProduct } from '../../services/catalogService';
 import { useStore } from '../../context/StoreContext';
 import {
@@ -39,7 +40,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const isPriceOnRequest = product.price <= 0;
 
   return (
-    <article
+    <motion.article
       onClick={() => openProduct(product.id)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -47,25 +48,28 @@ export function ProductCard({ product }: ProductCardProps) {
           openProduct(product.id);
         }
       }}
+      whileHover={{ y: -3 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       tabIndex={0}
       role="button"
       aria-label={`Ver detalles de ${product.title}`}
-      className="group bg-white rounded-[6px] shadow-[0_1px_2px_0_rgba(0,0,0,0.12)] hover:shadow-[0_7px_16px_0_rgba(0,0,0,0.16)] transition-all duration-200 hover:-translate-y-0.5 flex flex-col overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0284C7]"
+      className="group bg-white rounded-[8px] border border-[#E2E8F0]/80 hover:border-[#24B3F0]/50 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-colors duration-200 flex flex-col overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0284C7]"
     >
       {/* Product Photo Container */}
-      <div className="relative aspect-[4/3] w-full bg-white border-b border-[#F0F0F0] overflow-hidden">
+      <div className="relative aspect-[4/3] w-full bg-white border-b border-[#F1F5F9] overflow-hidden">
         <JerseyVisual product={product} />
 
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.82 }}
           onClick={handleFavoriteClick}
           aria-label={isFav ? 'Quitar de favoritos' : 'Agregar a favoritos'}
-          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-xs flex items-center justify-center transition-colors ${
+          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-sm border border-[#E2E8F0]/70 flex items-center justify-center transition-colors ${
             isFav ? 'text-[#0284C7]' : 'text-[#52606D] hover:text-[#0284C7]'
           }`}
         >
-          <Heart className={`w-4 h-4 ${isFav ? 'fill-[#24B3F0]' : ''}`} />
-        </button>
+          <Heart className={`w-4 h-4 transition-transform duration-200 ${isFav ? 'fill-[#24B3F0] scale-110' : ''}`} />
+        </motion.button>
       </div>
 
       {/* Product Info — Strict Uniform Field Order */}
@@ -140,7 +144,7 @@ export function ProductCard({ product }: ProductCardProps) {
               type="button"
               onClick={handleQuickAdd}
               aria-label={`Agregar ${product.team} al carrito`}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-[#E0F4FD] hover:bg-[#0284C7] text-[#0369A1] hover:text-white text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[5px] bg-[#E0F4FD] hover:bg-[#0284C7] text-[#0369A1] hover:text-white text-[11px] font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap shrink-0"
             >
               <ShoppingCart className="w-3 h-3" />
               <span>Agregar</span>
@@ -148,6 +152,6 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

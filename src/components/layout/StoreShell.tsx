@@ -1,6 +1,7 @@
 'use client';
 // ./src/components/layout/StoreShell.tsx
 import React from 'react';
+import { MotionConfig } from 'motion/react';
 import { StoreProvider } from '../../context/StoreContext';
 import { JerseyProduct } from '../../services/catalogService';
 import { Header } from './Header';
@@ -15,14 +16,16 @@ interface StoreShellProps {
 
 export function StoreShell({ children, initialProducts = [] }: StoreShellProps) {
   return (
-    <StoreProvider initialProducts={initialProducts}>
-      <div className="min-h-screen flex flex-col bg-[#EEF2F6] text-[#0B0D10]">
-        <Header />
-        <div className="flex-1">{children}</div>
-        <Footer />
-        <CartDrawer />
-        <StoreModals />
-      </div>
-    </StoreProvider>
+    <MotionConfig reducedMotion="user">
+      <StoreProvider initialProducts={initialProducts}>
+        <div className="min-h-screen flex flex-col bg-[#EEF2F6] text-[#0B0D10]">
+          <Header />
+          <div className="flex-1">{children}</div>
+          <Footer />
+          <CartDrawer />
+          <StoreModals />
+        </div>
+      </StoreProvider>
+    </MotionConfig>
   );
 }

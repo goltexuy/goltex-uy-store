@@ -2,6 +2,7 @@
 // ./src/components/CartDrawer.tsx
 import { useEffect } from 'react';
 import { X, Trash2, Plus, Minus, ShoppingBag, Zap, Truck } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
 import { PERSONALIZATION_FEE, URUGUAY_DEPARTMENTS } from '../../services/catalogService';
 import {
@@ -42,8 +43,6 @@ export function CartDrawer() {
     };
   }, [isCartOpen, setIsCartOpen]);
 
-  if (!isCartOpen) return null;
-
   const detailedItems = cart
     .map((item) => {
       const product = products.find((p) => p.id === item.productId);
@@ -56,17 +55,29 @@ export function CartDrawer() {
   const missingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
 
   return (
-    <div
-      onClick={() => setIsCartOpen(false)}
-      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Resumen rápido del carrito"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[440px] bg-white h-full shadow-2xl flex flex-col"
-      >
+    <AnimatePresence>
+      {isCartOpen && (
+        <motion.div
+          key="cart-drawer-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={() => setIsCartOpen(false)}
+          className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Resumen rápido del carrito"
+        >
+          <motion.div
+            key="cart-drawer-panel"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 32, stiffness: 340 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] bg-white h-full shadow-2xl flex flex-col"
+          >
         {/* Drawer Header */}
         <div className="px-5 py-3.5 bg-[#24B3F0] flex items-center justify-between border-b border-black/10">
           <div className="flex items-center gap-2.5">
@@ -266,7 +277,9 @@ export function CartDrawer() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

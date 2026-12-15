@@ -2,6 +2,7 @@
 // ./src/components/PromoBanners.tsx
 import { useState } from 'react';
 import { ArrowRight, Check, Zap } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
 import { JerseyCategory } from '../../services/catalogService';
 
@@ -200,16 +201,18 @@ export function PromoDualBanners() {
   return (
     <section aria-label="Campañas destacadas por liga" className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {DUAL_BANNERS.map((banner) => (
-        <article
+        <motion.article
           key={banner.id}
-          className="relative min-h-[216px] rounded-[6px] overflow-hidden bg-[#0B0D10] shadow-[0_1px_2px_0_rgba(0,0,0,0.12)] group"
+          whileHover={{ y: -2 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="relative min-h-[216px] rounded-[8px] overflow-hidden bg-[#0B0D10] ring-1 ring-white/10 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] group"
         >
           {/* Full-bleed Horizontal Photography */}
           <div className="absolute inset-0">
             <BannerImage
               src={banner.imageUrl}
               alt={banner.imageAlt}
-              className="object-right transition-transform duration-300 group-hover:scale-[1.03]"
+              className="object-right transition-transform duration-500 ease-out group-hover:scale-[1.04]"
             />
           </div>
 
@@ -240,14 +243,14 @@ export function PromoDualBanners() {
               <button
                 type="button"
                 onClick={() => handleSelectCategory(banner.category)}
-                className="px-4 py-2 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold shadow-sm transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-4 py-2 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-semibold shadow-sm transition-all duration-150 active:scale-95 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <span>{banner.ctaLabel}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </button>
             </div>
           </div>
-        </article>
+        </motion.article>
       ))}
     </section>
   );

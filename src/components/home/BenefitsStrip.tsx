@@ -49,7 +49,7 @@ export function BenefitsStrip() {
 
   return (
     <section aria-label="Por qué comprar en GOLTEX.uy" className="max-w-[1200px] mx-auto px-4 -mt-10 relative z-20">
-      <div className="bg-white rounded-[6px] shadow-[0_1px_2px_0_rgba(0,0,0,0.12)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EEEEEE]">
+      <div className="bg-white rounded-[8px] border border-[#E2E8F0]/90 shadow-[var(--shadow-card)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EEF2F6]">
         {items.map((item) => {
           const Icon = item.icon;
           return (
@@ -57,19 +57,19 @@ export function BenefitsStrip() {
               key={item.title}
               type="button"
               onClick={item.onClick}
-              className="p-5 flex items-start gap-3.5 text-left hover:bg-[#FAFAFA] transition-colors first:rounded-t-[6px] sm:first:rounded-l-[6px] sm:first:rounded-tr-none last:rounded-b-[6px] sm:last:rounded-r-[6px] sm:last:rounded-bl-none"
+              className="group p-5 flex items-start gap-3.5 text-left hover:bg-[#F8FAFC] transition-colors first:rounded-t-[8px] sm:first:rounded-l-[8px] sm:first:rounded-tr-none last:rounded-b-[8px] sm:last:rounded-r-[8px] sm:last:rounded-bl-none"
             >
-              <span className="w-10 h-10 rounded-full bg-[#E0F4FD] border border-[#24B3F0]/30 flex items-center justify-center text-[#0284C7] shrink-0 mt-0.5">
+              <span className="w-10 h-10 rounded-full bg-[#E0F4FD] border border-[#24B3F0]/30 flex items-center justify-center text-[#0284C7] shrink-0 mt-0.5 transition-transform duration-200 group-hover:scale-105 group-hover:bg-[#24B3F0]/20">
                 <Icon className="w-5 h-5" />
               </span>
               <span className="min-w-0">
-                <span className="block text-[15px] font-semibold text-[#0B0D10] leading-snug">
+                <span className="block text-[15px] font-semibold text-[#0B0D10] leading-snug group-hover:text-[#0284C7] transition-colors">
                   {item.title}
                 </span>
                 <span className="block text-xs text-[#52606D] mt-0.5 leading-snug">
                   {item.subtitle}
                 </span>
-                <span className="inline-block text-xs font-semibold text-[#0284C7] mt-1.5">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] mt-1.5 group-hover:underline">
                   {item.actionLabel}
                 </span>
               </span>
