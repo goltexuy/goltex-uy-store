@@ -109,7 +109,8 @@ export async function getCatalogProducts(): Promise<JerseyProduct[]> {
       orderBy: [{ isFull: 'desc' }, { updatedAt: 'desc' }],
     });
     return (rows as unknown as ProductWithRelations[]).map(mapProductToDto);
-  } catch {
+  } catch (err) {
+    console.error('[GOLTEX products] Error cargando catálogo:', err);
     return [];
   }
 }
@@ -126,7 +127,8 @@ export async function getProductBySlug(slug: string): Promise<JerseyProduct | nu
     });
     if (!row) return null;
     return mapProductToDto(row as unknown as ProductWithRelations);
-  } catch {
+  } catch (err) {
+    console.error('[GOLTEX products] Error cargando producto por slug:', err);
     return null;
   }
 }
