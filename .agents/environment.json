@@ -1,0 +1,3 @@
+{
+  "install": "if [ -z \"${DIRECT_URL:-}\" ] && ! grep -qE '^DIRECT_URL=.+' .env 2>/dev/null; then export DIRECT_URL='postgresql://placeholder:placeholder@localhost:5432/postgres'; fi && pnpm install --frozen-lockfile"
+}
