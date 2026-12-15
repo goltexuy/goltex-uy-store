@@ -1,9 +1,24 @@
 'use client';
 // ./src/components/admin/SocialMetricModal.tsx
-import React, { useState } from 'react';
-import { Loader2, Save, Share2, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  ClipboardPaste,
+  FileCode2,
+  Loader2,
+  PenLine,
+  Save,
+  Share2,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  InstagramImportSummary,
+  parseInstagramFollowersExport,
+} from '../../utils/instagramImport';
 
 const SOCIAL_PLATFORMS = ['Instagram', 'TikTok', 'Facebook', 'WhatsApp'] as const;
+type ImportMode = 'manual' | 'file' | 'paste';
 
 interface SocialMetricModalProps {
   onClose: () => void;
@@ -11,7 +26,13 @@ interface SocialMetricModalProps {
 }
 
 export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [platform, setPlatform] = useState<string>('Instagram');
+  const [importMode, setImportMode] = useState<ImportMode>('file');
+  const [pastedText, setPastedText] = useState('');
+  const [importSummary, setImportSummary] = useState<InstagramImportSummary | null>(null);
+  const [importError, setImportError] = useState('');
+
   const [periodLabel, setPeriodLabel] = useState<string>('Diciembre 2026');
   const [followers, setFollowers] = useState<number>(0);
   const [reach, setReach] = useState<number>(0);
@@ -21,6 +42,48 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
   const [notes, setNotes] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const applyParsedSummary = (summary: InstagramImportSummary) => {
+    if (summary.totalFollowers === 0) {
+      setImportError(
+        'No encontramos seguidores en ese archivo/texto. Verificá que sea la exportación de seguidores de Instagram (.html, .txt o .json).'
+      );
+      setImportSummary(null);
+      return;
+    }
+    setImportError('');
+    setImportSummary(summary);
+    setFollowers(summary.totalFollowers);
+    setPeriodLabel(summary.periodLabel);
+    setNotes(summary.summaryNote);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setImportError('El archivo supera el límite de 10 MB.');
+      return;
+    }
+    try {
+      const content = await file.text();
+      const summary = parseInstagramFollowersExport(content, file.name);
+      applyParsedSummary(summary);
+    } catch {
+      setImportError('No pudimos leer el archivo seleccionado.');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleAnalyzePaste = () => {
+    if (!pastedText.trim()) {
+      setImportError('Pegá primero el texto o HTML exportado de Instagram.');
+      return;
+    }
+    const summary = parseInstagramFollowersExport(pastedText);
+    applyParsedSummary(summary);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,8 +129,8 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
       aria-modal="true"
       aria-labelledby="social-modal-title"
     >
-      <div className="bg-white rounded-[8px] shadow-2xl w-full max-w-[560px] overflow-hidden">
-        <div className="px-6 py-4 bg-[#0B0D10] text-white flex items-center justify-between">
+      <div className="bg-white rounded-[8px] shadow-2xl w-full max-w-[640px] max-h-[92vh] flex flex-col overflow-hidden">
+        <div className="px-6 py-4 bg-[#0B0D10] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <Share2 className="w-5 h-5 text-[#24B3F0]" />
             <div>
@@ -89,7 +152,8 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-5">
+          {/* Platform + Period */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="soc-platform" className="block text-xs font-medium text-[#52606D] mb-1">
@@ -98,7 +162,10 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
               <select
                 id="soc-platform"
                 value={platform}
-                onChange={(e) => setPlatform(e.target.value)}
+                onChange={(e) => {
+                  setPlatform(e.target.value);
+                  setImportError('');
+                }}
                 className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
               >
                 {SOCIAL_PLATFORMS.map((p) => (
@@ -124,7 +191,133 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
                 className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] text-sm focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
               />
             </div>
+          </div>
 
+          {/* Instagram Multi-Option Importer */}
+          {platform === 'Instagram' && (
+            <div className="p-4 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#0B0D10]">
+                  Elegí cómo cargar los seguidores de Instagram:
+                </p>
+                <div className="inline-flex rounded-[6px] border border-[#CBD5E1] bg-white p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setImportMode('file')}
+                    className={`px-2.5 py-1 rounded-[4px] inline-flex items-center gap-1 transition-colors ${
+                      importMode === 'file'
+                        ? 'bg-[#0284C7] text-white'
+                        : 'text-[#52606D] hover:text-[#0B0D10]'
+                    }`}
+                  >
+                    <Upload className="w-3 h-3" />
+                    Archivo HTML/TXT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setImportMode('paste')}
+                    className={`px-2.5 py-1 rounded-[4px] inline-flex items-center gap-1 transition-colors ${
+                      importMode === 'paste'
+                        ? 'bg-[#0284C7] text-white'
+                        : 'text-[#52606D] hover:text-[#0B0D10]'
+                    }`}
+                  >
+                    <ClipboardPaste className="w-3 h-3" />
+                    Pegar texto
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setImportMode('manual')}
+                    className={`px-2.5 py-1 rounded-[4px] inline-flex items-center gap-1 transition-colors ${
+                      importMode === 'manual'
+                        ? 'bg-[#0284C7] text-white'
+                        : 'text-[#52606D] hover:text-[#0B0D10]'
+                    }`}
+                  >
+                    <PenLine className="w-3 h-3" />
+                    Manual
+                  </button>
+                </div>
+              </div>
+
+              {importMode === 'file' && (
+                <div className="space-y-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".html,.htm,.txt,.json,text/html,text/plain,application/json"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full py-4 px-4 rounded-[6px] border-2 border-dashed border-[#0284C7]/50 bg-white hover:bg-[#F0F9FF] transition-colors flex flex-col items-center justify-center gap-1.5 text-center"
+                  >
+                    <FileCode2 className="w-6 h-6 text-[#0284C7]" />
+                    <span className="text-xs font-bold text-[#0B0D10]">
+                      Subir archivo de exportación de Instagram
+                    </span>
+                    <span className="text-[11px] text-[#52606D]">
+                      Acepta <code className="font-mono">followers_1.html</code>,{' '}
+                      <code className="font-mono">followers_1.txt</code> o{' '}
+                      <code className="font-mono">followers_1.json</code>
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              {importMode === 'paste' && (
+                <div className="space-y-2">
+                  <textarea
+                    rows={4}
+                    value={pastedText}
+                    onChange={(e) => setPastedText(e.target.value)}
+                    placeholder="Pegá acá el contenido de tu archivo followers_1.txt o followers_1.html..."
+                    className="w-full p-2.5 rounded-[6px] border border-[#CBD5E1] bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAnalyzePaste}
+                    className="px-3.5 py-1.5 rounded-[6px] bg-[#0B0D10] hover:bg-[#1E293B] text-[#24B3F0] text-xs font-semibold"
+                  >
+                    Analizar y contar seguidores
+                  </button>
+                </div>
+              )}
+
+              {importError && (
+                <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2">
+                  {importError}
+                </p>
+              )}
+
+              {importSummary && (
+                <div className="p-3 rounded-[6px] bg-[#F0FDF4] border border-[#BBF7D0] space-y-1.5 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-[#166534]">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>
+                      ¡Archivo analizado! Se detectaron{' '}
+                      {importSummary.totalFollowers.toLocaleString('es-UY')} seguidores
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#15803D] tabular-nums">
+                    Nuevos últimos 30 días: <strong>{importSummary.newLast30Days}</strong> · Últimos
+                    7 días: <strong>{importSummary.newLast7Days}</strong>
+                  </p>
+                  {importSummary.sampleFollowers.length > 0 && (
+                    <p className="text-[11px] text-[#166534] truncate">
+                      Más recientes:{' '}
+                      {importSummary.sampleFollowers.map((f) => `@${f.username}`).join(', ')}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Numeric Metrics */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="soc-followers" className="block text-xs font-medium text-[#52606D] mb-1">
                 Seguidores totales
