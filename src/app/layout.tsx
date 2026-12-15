@@ -3,6 +3,9 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Barlow_Condensed } from 'next/font/google';
 import './globals.css';
 import { StoreShell } from '../components/layout';
+import { getCatalogProducts } from '../lib/products';
+
+export const dynamic = 'force-dynamic';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -37,18 +40,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const initialProducts = await getCatalogProducts();
+
   return (
     <html
       lang="es"
       className={`${plusJakartaSans.variable} ${barlowCondensed.variable}`}
     >
       <body className="font-sans antialiased bg-[#EEF2F6] text-[#0B0D10]">
-        <StoreShell>{children}</StoreShell>
+        <StoreShell initialProducts={initialProducts}>{children}</StoreShell>
       </body>
     </html>
   );

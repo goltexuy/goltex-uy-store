@@ -7,7 +7,7 @@ import { URUGUAY_DEPARTMENTS } from '../../services/catalogService';
 
 interface RegisterFormProps {
   defaultDepartment: string;
-  onSubmit: (payload: RegisterPayload) => string | null;
+  onSubmit: (payload: RegisterPayload) => Promise<string | null>;
 }
 
 export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps) {
@@ -23,7 +23,7 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !phone.trim()) {
       setError('Completá tu nombre, email y celular de contacto.');
@@ -38,7 +38,7 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
       return;
     }
 
-    const err = onSubmit({
+    const err = await onSubmit({
       name,
       email,
       password,

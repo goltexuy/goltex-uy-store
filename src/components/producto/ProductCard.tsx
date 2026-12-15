@@ -34,6 +34,10 @@ export function ProductCard({ product }: ProductCardProps) {
     addToCart(product.id, preferredSize, 1, '', '', true);
   };
 
+  const totalStock = ALL_SIZES.reduce((sum, sz) => sum + (product.sizesStock[sz] ?? 0), 0);
+  const isOutOfStock = totalStock <= 0;
+  const isPriceOnRequest = product.price <= 0;
+
   return (
     <article
       onClick={() => openProduct(product.id)}
@@ -77,53 +81,71 @@ export function ProductCard({ product }: ProductCardProps) {
         {/* Pricing Block */}
         <div className="mt-3">
           <div className="min-h-[16px]">
-            {product.originalPrice && discount > 0 && (
+            {!isPriceOnRequest && product.originalPrice && discount > 0 && (
               <span className="text-[12px] text-[#999999] line-through tabular-nums">
                 {formatUYU(product.originalPrice)}
               </span>
             )}
           </div>
 
-          <div className="flex items-baseline gap-2">
-            <span className="text-[22px] font-medium text-[#333333] leading-tight tabular-nums">
-              {formatUYU(product.price)}
-            </span>
-            {discount > 0 && (
-              <span className="text-[13px] font-medium text-[#00A650] tabular-nums">
-                {discount}% OFF
-              </span>
-            )}
-          </div>
+          {isPriceOnRequest ? (
+            <p className="text-[18px] font-semibold text-[#0284C7] leading-tight">
+              Consultar precio
+            </p>
+          ) : (
+            <>
+              <div className="flex items-baseline gap-2">
+                <span className="text-[22px] font-medium text-[#333333] leading-tight tabular-nums">
+                  {formatUYU(product.price)}
+                </span>
+                {discount > 0 && (
+                  <span className="text-[13px] font-medium text-[#00A650] tabular-nums">
+                    {discount}% OFF
+                  </span>
+                )}
+              </div>
 
-          <p className="text-[12px] text-[#00A650] mt-0.5 tabular-nums">
-            en {product.installments}x {calculateInstallment(product.price, product.installments)}{' '}
-            {product.interestFree ? 'sin recargo' : ''}
-          </p>
+              <p className="text-[12px] text-[#00A650] mt-0.5 tabular-nums">
+                en {product.installments}x {calculateInstallment(product.price, product.installments)}{' '}
+                {product.interestFree ? 'sin recargo' : ''}
+              </p>
+            </>
+          )}
         </div>
 
         {/* Shipping Footer + Quick Add */}
         <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-[12px]">
           <div className="flex items-center gap-1.5 min-w-0">
-            {product.freeShipping && (
-              <span className="font-semibold text-[#00A650] whitespace-nowrap">Envío gratis</span>
-            )}
-            {product.isFull && (
-              <span className="inline-flex items-center gap-0.5 font-extrabold italic tracking-tight text-[#00A650] whitespace-nowrap">
-                <Zap className="w-3.5 h-3.5 fill-[#00A650]" />
-                FULL
+            {isOutOfStock ? (
+              <span className="font-semibold text-[#B45309] truncate">
+                Sin stock · Consultar reposición
               </span>
+            ) : (
+              <>
+                {product.freeShipping && (
+                  <span className="font-semibold text-[#00A650] whitespace-nowrap">Envío gratis</span>
+                )}
+                {product.isFull && (
+                  <span className="inline-flex items-center gap-0.5 font-extrabold italic tracking-tight text-[#00A650] whitespace-nowrap">
+                    <Zap className="w-3.5 h-3.5 fill-[#00A650]" />
+                    FULL
+                  </span>
+                )}
+              </>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleQuickAdd}
-            aria-label={`Agregar ${product.team} al carrito`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-[#E0F4FD] hover:bg-[#0284C7] text-[#0369A1] hover:text-white text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0"
-          >
-            <ShoppingCart className="w-3 h-3" />
-            <span>Agregar</span>
-          </button>
+          {!isOutOfStock && !isPriceOnRequest && (
+            <button
+              type="button"
+              onClick={handleQuickAdd}
+              aria-label={`Agregar ${product.team} al carrito`}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-[#E0F4FD] hover:bg-[#0284C7] text-[#0369A1] hover:text-white text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0"
+            >
+              <ShoppingCart className="w-3 h-3" />
+              <span>Agregar</span>
+            </button>
+          )}
         </div>
       </div>
     </article>

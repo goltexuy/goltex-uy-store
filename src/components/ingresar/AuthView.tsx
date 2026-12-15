@@ -15,7 +15,7 @@ export function AuthView() {
     currentUser,
     authenticateWithServer,
     setupInitialPassword,
-    registerUser,
+    registerWithServer,
     department,
   } = useStore();
 
@@ -64,8 +64,8 @@ export function AuthView() {
     return { ok: res.ok, message: res.message };
   };
 
-  const handleRegister = (payload: RegisterPayload) => {
-    const res = registerUser(payload);
+  const handleRegister = async (payload: RegisterPayload) => {
+    const res = await registerWithServer(payload);
     if (!res.ok || !res.user) return res.message;
     navigateAfterAuth(res.user.role);
     return null;

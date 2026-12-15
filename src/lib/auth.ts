@@ -1,5 +1,6 @@
 // ./src/lib/auth.ts
 import crypto from 'node:crypto';
+import { cookies } from 'next/headers';
 import { User } from '@prisma/client';
 
 const SESSION_COOKIE_NAME = 'goltex_session';
@@ -88,6 +89,45 @@ export function signSessionToken(user: AuthUserDto): string {
     .update(payload)
     .digest('base64url');
   return `${payload}.${sig}`;
+}
+
+export function verifySessionToken(token: string): { sub: string; email: string; role: string } | null {
+  if (!token || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expectedSig = crypto
+    .createHmac('sha256', getAuthSecret())
+    .update(payload)
+    .digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      sub: string;
+      email: string;
+      role: string;
+      exp: number;
+    };
+    if (!parsed.sub || Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function getSessionUserId(): Promise<string | null> {
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!raw) return null;
+    const parsed = verifySessionToken(raw);
+    return parsed?.sub ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export { SESSION_COOKIE_NAME };

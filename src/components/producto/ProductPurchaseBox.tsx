@@ -50,6 +50,10 @@ export function ProductPurchaseBox({
 }: ProductPurchaseBoxProps) {
   const discount = calculateDiscountPercent(product.price, product.originalPrice);
   const availableStock = product.sizesStock[selectedSize] ?? 0;
+  const totalStock = Object.values(product.sizesStock).reduce((sum, qty) => sum + Math.max(0, qty), 0);
+  const isPriceOnRequest = product.price <= 0;
+  const isOutOfStock = totalStock <= 0;
+  const isUnavailable = isPriceOnRequest || isOutOfStock;
   const delivery = getDeliveryPromise(department, product.isFull);
   const unitPrice =
     product.price +
@@ -90,29 +94,42 @@ export function ProductPurchaseBox({
 
       {/* Price Block */}
       <div className="pt-1">
-        {product.originalPrice && discount > 0 && (
-          <p className="text-sm text-[#999999] line-through tabular-nums">
-            {formatUYU(product.originalPrice)}
-          </p>
+        {isPriceOnRequest ? (
+          <>
+            <span className="text-[28px] font-semibold text-[#0B0D10] leading-tight block">
+              Consultar precio
+            </span>
+            <p className="text-xs text-[#52606D] mt-1">
+              Consultanos por Instagram @goltex.uy según versión y talle disponible.
+            </p>
+          </>
+        ) : (
+          <>
+            {product.originalPrice && discount > 0 && (
+              <p className="text-sm text-[#999999] line-through tabular-nums">
+                {formatUYU(product.originalPrice)}
+              </p>
+            )}
+            <div className="flex items-baseline gap-2.5">
+              <span className="text-[34px] font-light text-[#0B0D10] leading-none tabular-nums">
+                {formatUYU(unitPrice)}
+              </span>
+              {discount > 0 && (
+                <span className="text-base font-medium text-[#00A650] tabular-nums">{discount}% OFF</span>
+              )}
+            </div>
+            <p className="text-[15px] text-[#00A650] mt-1 tabular-nums">
+              en {product.installments} cuotas de {calculateInstallment(unitPrice, product.installments)} sin recargo
+            </p>
+            <button
+              type="button"
+              onClick={onOpenPaymentModal}
+              className="mt-1.5 text-xs font-semibold text-[#0284C7] hover:underline"
+            >
+              Ver los medios de pago
+            </button>
+          </>
         )}
-        <div className="flex items-baseline gap-2.5">
-          <span className="text-[34px] font-light text-[#0B0D10] leading-none tabular-nums">
-            {formatUYU(unitPrice)}
-          </span>
-          {discount > 0 && (
-            <span className="text-base font-medium text-[#00A650] tabular-nums">{discount}% OFF</span>
-          )}
-        </div>
-        <p className="text-[15px] text-[#00A650] mt-1 tabular-nums">
-          en {product.installments} cuotas de {calculateInstallment(unitPrice, product.installments)} sin recargo
-        </p>
-        <button
-          type="button"
-          onClick={onOpenPaymentModal}
-          className="mt-1.5 text-xs font-semibold text-[#0284C7] hover:underline"
-        >
-          Ver los medios de pago
-        </button>
       </div>
 
       {/* Shipping Promise */}
@@ -236,20 +253,40 @@ export function ProductPurchaseBox({
 
       {/* Primary & Secondary CTAs */}
       <div className="space-y-2.5 pt-1">
-        <button
-          type="button"
-          onClick={onBuyNow}
-          className="w-full h-12 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-[15px] font-semibold transition-colors"
-        >
-          Comprar ahora
-        </button>
-        <button
-          type="button"
-          onClick={onAddToCart}
-          className="w-full h-12 rounded-[6px] bg-[#E0F4FD] hover:bg-[#CBEBFC] text-[#0369A1] text-[15px] font-semibold transition-colors"
-        >
-          Agregar al carrito
-        </button>
+        {isUnavailable ? (
+          <>
+            {isOutOfStock && (
+              <p className="text-xs font-semibold text-[#94A3B8] text-center py-2 px-3 rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                Sin stock · Consultar reposición
+              </p>
+            )}
+            <a
+              href="https://instagram.com/goltex.uy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full h-12 rounded-[6px] bg-[#0B0D10] hover:bg-[#1E293B] text-white text-[15px] font-semibold transition-colors flex items-center justify-center"
+            >
+              Consultar por Instagram @goltex.uy
+            </a>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={onBuyNow}
+              className="w-full h-12 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-[15px] font-semibold transition-colors"
+            >
+              Comprar ahora
+            </button>
+            <button
+              type="button"
+              onClick={onAddToCart}
+              className="w-full h-12 rounded-[6px] bg-[#E0F4FD] hover:bg-[#CBEBFC] text-[#0369A1] text-[15px] font-semibold transition-colors"
+            >
+              Agregar al carrito
+            </button>
+          </>
+        )}
       </div>
 
       {/* Trust Guarantees */}

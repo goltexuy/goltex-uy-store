@@ -1,15 +1,18 @@
 // ./src/app/producto/[slug]/page.tsx
 import type { Metadata } from 'next';
-import { JERSEY_CATALOG } from '../../../services/catalogService';
+import { getCatalogProducts, getProductBySlug } from '../../../lib/products';
 import { ProductDetailView } from '../../../components/producto';
 import { formatUYU } from '../../../utils/formatters';
+
+export const dynamic = 'force-dynamic';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export function generateStaticParams() {
-  return JERSEY_CATALOG.map((product) => ({
+export async function generateStaticParams() {
+  const products = await getCatalogProducts();
+  return products.map((product) => ({
     slug: product.slug,
   }));
 }
@@ -17,18 +20,21 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const product = JERSEY_CATALOG.find((p) => p.slug === decodedSlug);
+  const product = await getProductBySlug(decodedSlug);
 
   if (!product) {
     return {
-      title: 'Camiseta oficial GOLTEX.uy',
-      description: 'Descubrí camisetas oficiales con cuotas sin recargo y Envío Full a todo Uruguay.',
+      title: 'Camiseta deportiva GOLTEX.uy',
+      description: 'Descubrí camisetas deportivas con envío a los 19 departamentos de Uruguay.',
     };
   }
 
   return {
     title: product.title,
-    description: `${product.title} a ${formatUYU(product.price)} en GOLTEX.uy. Hasta ${product.installments} cuotas sin recargo y envío a todo Uruguay.`,
+    description:
+      product.price > 0
+        ? `${product.title} a ${formatUYU(product.price)} en GOLTEX.uy. Envíos a todo Uruguay.`
+        : `${product.title} en GOLTEX.uy. Consultá precio y talles disponibles.`,
     openGraph: {
       title: `${product.title} | GOLTEX.uy`,
       description: product.description,
@@ -40,7 +46,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const initialProduct = JERSEY_CATALOG.find((p) => p.slug === decodedSlug) ?? null;
+  const initialProduct = await getProductBySlug(decodedSlug);
 
   return <ProductDetailView slug={decodedSlug} initialProduct={initialProduct} />;
 }

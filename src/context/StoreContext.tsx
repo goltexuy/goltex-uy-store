@@ -1,9 +1,8 @@
 'use client';
 // ./src/context/StoreContext.tsx
-import React, { createContext, useContext, useMemo, useState, useCallback } from 'react';
+import React, { createContext, useContext, useMemo, useState, useCallback, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  JERSEY_CATALOG,
   JerseyCategory,
   JerseyProduct,
   JerseySize,
@@ -111,37 +110,6 @@ const VALID_COUPONS: Record<string, { percent: number; label: string }> = {
   GOLTEX10: { percent: 10, label: '10% OFF cupón GOLTEX10' },
   CELESTE15: { percent: 15, label: '15% OFF cupón CELESTE15' },
 };
-
-const DEFAULT_USERS: StoreUser[] = [
-  {
-    id: 'usr-admin-goltex',
-    name: 'Matías Prestes (Admin)',
-    email: 'admin@goltex.uy',
-    password: 'admin2026',
-    role: 'admin',
-    phone: '099 884 120',
-    documentId: '4.512.890-1',
-    department: 'Montevideo',
-    locality: 'Centro',
-    streetAddress: 'Av. 18 de Julio 1450',
-    postalCode: '11100',
-    createdAt: '01/03/2026',
-  },
-  {
-    id: 'usr-cliente-demo',
-    name: 'Sofía Rodríguez',
-    email: 'cliente@goltex.uy',
-    password: 'goltex2026',
-    role: 'user',
-    phone: '098 412 330',
-    documentId: '4.918.234-5',
-    department: 'Montevideo',
-    locality: 'Pocitos',
-    streetAddress: 'Av. Brasil 2560, Apto 401',
-    postalCode: '11300',
-    createdAt: '12/05/2026',
-  },
-];
 
 export function buildTrackingEventForStage(
   stage: TrackingStage,
@@ -348,6 +316,9 @@ interface StoreContextValue {
     confirmPassword: string
   ) => Promise<{ ok: boolean; message: string; user?: StoreUser }>;
   registerUser: (payload: RegisterPayload) => { ok: boolean; message: string; user?: StoreUser };
+  registerWithServer: (
+    payload: RegisterPayload
+  ) => Promise<{ ok: boolean; message: string; user?: StoreUser }>;
   logoutUser: () => void;
   updateUserProfile: (patch: Partial<Omit<StoreUser, 'id' | 'role' | 'email' | 'password' | 'createdAt'>>) => void;
 
@@ -357,7 +328,13 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({
+  children,
+  initialProducts = [],
+}: {
+  children: React.ReactNode;
+  initialProducts?: JerseyProduct[];
+}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<JerseyCategory>('todos');
   const [selectedSizeFilter, setSelectedSizeFilter] = useState<JerseySize | 'todos'>('todos');
@@ -365,8 +342,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [onlyDeals, setOnlyDeals] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('relevancia');
 
-  const [catalog, setCatalog] = useLocalStorage<JerseyProduct[]>('mc_uy_catalog', JERSEY_CATALOG);
-  const [users, setUsers] = useLocalStorage<StoreUser[]>('mc_uy_users', DEFAULT_USERS);
+  const [catalog, setCatalog] = useState<JerseyProduct[]>(initialProducts);
+  const [users, setUsers] = useLocalStorage<StoreUser[]>('mc_uy_users', []);
   const [sessionEmail, setSessionEmail] = useLocalStorage<string | null>('mc_uy_session_email', null);
 
   const [department, setDepartment] = useLocalStorage<string>('mc_uy_department', 'Montevideo');
@@ -642,6 +619,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setLastOrder(normalized);
       setFocusedOrderCode(normalized.orderCode);
       setOrderHistory((prev) => [normalized, ...prev].slice(0, 12));
+
+      fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(normalized),
+      }).catch(() => {});
     },
     [setOrderHistory]
   );
@@ -661,6 +644,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             order.address,
             isPickup
           );
+          fetch(`/api/orders/${encodeURIComponent(orderCode)}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trackingStage: nextStage, event: nextEvent }),
+          }).catch(() => {});
+
           return {
             ...order,
             trackingStage: nextStage,
@@ -679,6 +668,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (rawOrder.orderCode !== orderCode) return rawOrder;
           const order = normalizeOrderTracking(rawOrder);
           const isPickup = order.shippingTitle.toLowerCase().includes('retirar');
+          fetch(`/api/orders/${encodeURIComponent(orderCode)}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trackingStage: 0, reset: true }),
+          }).catch(() => {});
+
           return {
             ...order,
             trackingStage: 0 as TrackingStage,
@@ -694,7 +689,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createDemoOrder = useCallback(() => {
-    const celeste = catalog[0] ?? JERSEY_CATALOG[0];
+    const celeste = catalog[0];
+    if (!celeste) return;
     const orderCode = generateOrderCode();
     const demoOrder = normalizeOrderTracking({
       orderCode,
@@ -782,9 +778,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetCatalogToDefault = useCallback(() => {
-    setCatalog(JERSEY_CATALOG);
-    showToast('Catálogo oficial restaurado a los productos base');
-  }, [setCatalog, showToast]);
+    fetch('/api/products', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data: { ok: boolean; products?: JerseyProduct[] }) => {
+        if (data.ok && data.products) {
+          setCatalog(data.products);
+          showToast('Catálogo sincronizado con Prisma Postgres');
+        }
+      })
+      .catch(() => {});
+  }, [showToast]);
 
   const loginUser = useCallback(
     (email: string, password: string) => {
@@ -932,8 +935,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [users, setUsers, setSessionEmail, setDepartment, setPostalCode, showToast]
   );
 
+  const registerWithServer = useCallback(
+    async (payload: RegisterPayload) => {
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          message?: string;
+          user?: Omit<StoreUser, 'password'>;
+        };
+        if (!res.ok || !data.ok || !data.user) {
+          return { ok: false, message: data.message || 'No pudimos crear tu cuenta.' };
+        }
+        const synced = syncAuthenticatedUser(data.user);
+        return { ok: true, message: 'Cuenta creada con éxito.', user: synced };
+      } catch {
+        return registerUser(payload);
+      }
+    },
+    [syncAuthenticatedUser, registerUser]
+  );
+
   const logoutUser = useCallback(() => {
     setSessionEmail(null);
+    fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     showToast('Cerraste sesión en GOLTEX.uy');
   }, [setSessionEmail, showToast]);
 
@@ -945,6 +974,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       );
       if (patch.department) setDepartment(patch.department);
       if (patch.postalCode) setPostalCode(patch.postalCode);
+      fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      }).catch(() => {});
       showToast('Datos de tu cuenta actualizados');
     },
     [currentUser, setUsers, setDepartment, setPostalCode, showToast]
@@ -954,20 +988,63 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (productId: string, questionText: string) => {
       const trimmed = questionText.trim();
       if (!trimmed) return;
-      const newQ: ProductQuestion = {
+      const optimistic: ProductQuestion = {
         id: `q-${Date.now()}`,
         question: trimmed,
-        answer: `¡Hola! Gracias por tu consulta en GOLTEX.uy. Contamos con stock disponible para despachar a ${department} con cambio de talle gratis por 30 días. ¡Esperamos tu compra!`,
+        answer: `¡Hola! Gracias por tu consulta en GOLTEX.uy. Confirmamos stock y medidas reales para enviar a ${department}.`,
         date: 'Recién',
       };
       setCustomQuestions((prev) => ({
         ...prev,
-        [productId]: [newQ, ...(prev[productId] || [])],
+        [productId]: [optimistic, ...(prev[productId] || [])],
       }));
-      showToast('Tu pregunta fue enviada a la tienda oficial');
+      fetch(`/api/products/${encodeURIComponent(productId)}/questions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: trimmed }),
+      }).catch(() => {});
+      showToast('Tu pregunta fue enviada a GOLTEX.uy');
     },
     [department, setCustomQuestions, showToast]
   );
+
+  useEffect(() => {
+    if (initialProducts.length > 0) {
+      setCatalog(initialProducts);
+    } else {
+      fetch('/api/products', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((data: { ok: boolean; products?: JerseyProduct[] }) => {
+          if (data.ok && data.products) setCatalog(data.products);
+        })
+        .catch(() => {});
+    }
+
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data: { ok: boolean; user?: Omit<StoreUser, 'password'> | null }) => {
+        if (data.ok && data.user) {
+          const dto = { ...data.user, password: '' };
+          setUsers((prev) => {
+            const exists = prev.some((u) => u.email.toLowerCase() === dto.email.toLowerCase());
+            return exists
+              ? prev.map((u) => (u.email.toLowerCase() === dto.email.toLowerCase() ? { ...u, ...dto } : u))
+              : [dto, ...prev];
+          });
+          setSessionEmail(dto.email);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/orders', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data: { ok: boolean; orders?: CompletedOrder[] }) => {
+        if (data.ok && data.orders && data.orders.length > 0) {
+          setOrderHistory(data.orders.map((o) => normalizeOrderTracking(o)));
+        }
+      })
+      .catch(() => {});
+  }, [initialProducts]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1117,6 +1194,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     authenticateWithServer,
     setupInitialPassword,
     registerUser,
+    registerWithServer,
     logoutUser,
     updateUserProfile,
     toast,
