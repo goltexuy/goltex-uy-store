@@ -72,6 +72,7 @@ model Product {
   brand         String
   version       JerseyVersion      @default(HINCHA)
   price         Int
+  costPrice     Int                @default(0)
   originalPrice Int?
   installments  Int                @default(12)
   interestFree  Boolean            @default(true)
@@ -89,12 +90,13 @@ model Product {
   createdAt     DateTime           @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime           @updatedAt @db.Timestamptz(6)
 
-  gallery       ProductImage[]
-  sizes         ProductSizeStock[]
-  questions     ProductQuestion[]
-  favorites     Favorite[]
-  cartItems     CartItem[]
-  orderItems    OrderItem[]
+  gallery        ProductImage[]
+  sizes          ProductSizeStock[]
+  questions      ProductQuestion[]
+  favorites      Favorite[]
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+  adminSaleItems AdminSaleItem[]
 
   @@index([category])
   @@index([isFull])
@@ -249,4 +251,75 @@ model TrackingEvent {
 
   @@index([orderId, stage])
   @@map("tracking_events")
+}
+
+model AdminSale {
+  id              String          @id @default(cuid())
+  saleCode        String          @unique
+  saleDate        DateTime        @default(now()) @db.Timestamptz(6)
+  salesChannel    String
+  paymentMethod   String
+  status          String          @default("Confirmada")
+  buyerName       String
+  buyerPhone      String          @default("")
+  buyerEmail      String          @default("")
+  buyerDepartment String          @default("Montevideo")
+  buyerAddress    String          @default("")
+  buyerInstagram  String          @default("")
+  buyerFacebook   String          @default("")
+  buyerTiktok     String          @default("")
+  buyerNotes      String          @default("")
+  shippingCost    Int             @default(0)
+  discountAmount  Int             @default(0)
+  subtotal        Int
+  totalRevenue    Int
+  totalCost       Int             @default(0)
+  netProfit       Int             @default(0)
+  createdAt       DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(6)
+
+  items           AdminSaleItem[]
+
+  @@index([saleDate])
+  @@index([salesChannel])
+  @@index([status])
+  @@map("admin_sales")
+}
+
+model AdminSaleItem {
+  id           String     @id @default(cuid())
+  saleId       String
+  productId    String?
+  productTitle String
+  team         String
+  size         JerseySize @default(L)
+  quantity     Int        @default(1)
+  unitPrice    Int
+  unitCost     Int        @default(0)
+  customLabel  String?
+
+  sale         AdminSale  @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product      Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([saleId])
+  @@index([productId])
+  @@map("admin_sale_items")
+}
+
+model SocialMetric {
+  id           String   @id @default(cuid())
+  platform     String
+  periodLabel  String
+  recordedAt   DateTime @default(now()) @db.Timestamptz(6)
+  followers    Int      @default(0)
+  reach        Int      @default(0)
+  interactions Int      @default(0)
+  inquiries    Int      @default(0)
+  adSpend      Int      @default(0)
+  notes        String   @default("")
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([platform, recordedAt])
+  @@map("social_metrics")
 }

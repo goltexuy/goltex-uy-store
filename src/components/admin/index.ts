@@ -3,3 +3,8 @@ export { AdminAuthGate } from './AdminAuthGate';
 export { AdminStatsBar } from './AdminStatsBar';
 export { AdminProductTable } from './AdminProductTable';
 export { AdminProductModal } from './AdminProductModal';
+export { AdminNav } from './AdminNav';
+export { AdminSalesView } from './AdminSalesView';
+export { AdminSaleModal } from './AdminSaleModal';
+export { AdminDashboardView } from './AdminDashboardView';
+export { SocialMetricModal } from './SocialMetricModal';

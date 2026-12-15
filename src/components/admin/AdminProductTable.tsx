@@ -117,6 +117,14 @@ export function AdminProductTable({
                       {formatUYU(product.originalPrice)}
                     </p>
                   )}
+                  {(product.costPrice ?? 0) > 0 && (
+                    <p className="text-[11px] text-[#52606D] mt-0.5">
+                      Costo: {formatUYU(product.costPrice ?? 0)} ·{' '}
+                      <span className="font-semibold text-[#166534]">
+                        +{formatUYU(product.price - (product.costPrice ?? 0))}
+                      </span>
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5">

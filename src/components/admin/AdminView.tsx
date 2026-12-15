@@ -9,6 +9,7 @@ import { AdminAuthGate } from './AdminAuthGate';
 import { AdminStatsBar } from './AdminStatsBar';
 import { AdminProductTable } from './AdminProductTable';
 import { AdminProductModal, slugify } from './AdminProductModal';
+import { AdminNav } from './AdminNav';
 
 function createEmptyDraft(): JerseyProduct {
   return {
@@ -22,6 +23,7 @@ function createEmptyDraft(): JerseyProduct {
     brand: 'GOLTEX Oficial',
     version: 'Hincha (Stadium)',
     price: 3890,
+    costPrice: 0,
     originalPrice: 4490,
     installments: 12,
     interestFree: true,
@@ -243,6 +245,7 @@ export function AdminView() {
       brand: editingProduct.brand.trim() || 'GOLTEX',
       season: editingProduct.season.trim() || '2026',
       price: Math.round(editingProduct.price),
+      costPrice: Math.max(0, Math.round(editingProduct.costPrice ?? 0)),
       originalPrice: normalizedOriginal,
       imageUrl: editingProduct.imageUrl?.trim() || undefined,
       images: editingProduct.images || [],
@@ -325,6 +328,8 @@ export function AdminView() {
           </button>
         </div>
       </div>
+
+      <AdminNav />
 
       <AdminStatsBar {...stats} />
 

@@ -70,6 +70,7 @@ export function mapProductToDto(row: ProductWithRelations): JerseyProduct {
     brand: row.brand,
     version: toClientVersion(row.version),
     price: row.price,
+    costPrice: row.costPrice ?? 0,
     originalPrice: row.originalPrice ?? undefined,
     installments: row.installments,
     interestFree: row.interestFree,

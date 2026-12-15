@@ -38,6 +38,7 @@ export interface JerseyProduct {
   brand: string;
   version: JerseyVersion;
   price: number;
+  costPrice?: number;
   originalPrice?: number;
   installments: number;
   interestFree: boolean;

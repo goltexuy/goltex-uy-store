@@ -635,10 +635,27 @@ export function AdminProductModal({
                   <input
                     id="p-price"
                     type="number"
-                    min={100}
+                    min={0}
                     required
                     value={product.price}
                     onChange={(e) => onChange({ ...product, price: Number(e.target.value) || 0 })}
+                    className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="p-cost" className="block text-xs font-medium text-[#52606D] mb-1">
+                    Costo del producto ($U)
+                  </label>
+                  <input
+                    id="p-cost"
+                    type="number"
+                    min={0}
+                    value={product.costPrice ?? 0}
+                    onChange={(e) =>
+                      onChange({ ...product, costPrice: Math.max(0, Number(e.target.value) || 0) })
+                    }
+                    placeholder="Ej: 1650"
                     className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
                   />
                 </div>
@@ -658,6 +675,29 @@ export function AdminProductModal({
                     placeholder="Ej: 4990"
                     className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
                   />
+                </div>
+
+                <div className="flex items-end">
+                  {(() => {
+                    const cost = product.costPrice ?? 0;
+                    const profit = product.price - cost;
+                    const margin = product.price > 0 ? Math.round((profit / product.price) * 100) : 0;
+                    const isPositive = profit >= 0;
+                    return (
+                      <div
+                        className={`w-full h-10 px-3 rounded-[6px] border flex items-center justify-between text-xs tabular-nums ${
+                          isPositive
+                            ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
+                            : 'bg-red-50 border-red-200 text-red-700'
+                        }`}
+                      >
+                        <span className="font-medium">Ganancia est.:</span>
+                        <span className="font-bold">
+                          $U {profit.toLocaleString('es-UY')} ({margin}%)
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
