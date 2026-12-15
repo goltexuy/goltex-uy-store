@@ -1,0 +1,10 @@
+allowBuilds:
+  '@google/genai': true
+  esbuild: true
+  protobufjs: true
+permissions:
+  dotenv:
+    skills: [dotenv, dotenvx]
+skills:
+  dirs:
+    - .agents/skills
