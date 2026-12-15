@@ -1,6 +1,6 @@
 // ./src/app/mis-compras/page.tsx
 import type { Metadata } from 'next';
-import { OrdersView } from '../../components/OrdersView';
+import { OrdersView } from '../../components/mis-compras';
 
 export const metadata: Metadata = {
   title: 'Mis Compras y Seguimiento Envío Full',

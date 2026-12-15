@@ -1,7 +1,7 @@
 // ./src/app/ingresar/page.tsx
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { AuthView } from '../../components/AuthView';
+import { AuthView } from '../../components/ingresar';
 
 export const metadata: Metadata = {
   title: 'Ingresá o Creá tu cuenta',

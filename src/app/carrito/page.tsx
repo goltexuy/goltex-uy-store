@@ -1,6 +1,6 @@
 // ./src/app/carrito/page.tsx
 import type { Metadata } from 'next';
-import { CartCheckoutView } from '../../components/CartCheckoutView';
+import { CartCheckoutView } from '../../components/carrito';
 
 export const metadata: Metadata = {
   title: 'Tu Carrito y Checkout',

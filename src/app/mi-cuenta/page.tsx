@@ -1,6 +1,6 @@
 // ./src/app/mi-cuenta/page.tsx
 import type { Metadata } from 'next';
-import { AccountView } from '../../components/AccountView';
+import { AccountView } from '../../components/mi-cuenta';
 
 export const metadata: Metadata = {
   title: 'Mi cuenta',

@@ -1,6 +1,6 @@
 // ./src/app/admin/page.tsx
 import type { Metadata } from 'next';
-import { AdminView } from '../../components/AdminView';
+import { AdminView } from '../../components/admin';
 
 export const metadata: Metadata = {
   title: 'Panel Administrador · Gestión de Productos',

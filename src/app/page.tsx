@@ -1,7 +1,5 @@
 // ./src/app/page.tsx
-import { HeroCarousel } from '../components/HeroCarousel';
-import { BenefitsStrip } from '../components/BenefitsStrip';
-import { CatalogSection } from '../components/CatalogSection';
+import { HeroCarousel, BenefitsStrip, CatalogSection } from '../components/home';
 
 export default function HomePage() {
   return (

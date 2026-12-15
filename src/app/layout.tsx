@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Barlow_Condensed } from 'next/font/google';
 import './globals.css';
-import { StoreShell } from '../components/StoreShell';
+import { StoreShell } from '../components/layout';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],

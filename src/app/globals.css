@@ -39,6 +39,34 @@
   background: linear-gradient(180deg, rgba(238, 242, 246, 0) 0%, rgba(238, 242, 246, 0.85) 70%, #EEF2F6 100%);
 }
 
+/* Kinetic split-text hover inspired by editorial motorsport navs */
+.nav-split-trigger .nav-split-char {
+  display: inline-block;
+  transition-property: transform;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.nav-split-trigger:hover .nav-split-char,
+.nav-split-trigger:focus-visible .nav-split-char {
+  transform: translateY(-105%);
+}
+
+.nav-svg-underline path {
+  stroke-dasharray: 434;
+  stroke-dashoffset: 434;
+  transition-property: stroke-dashoffset;
+  transition-duration: 420ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link-item:hover .nav-svg-underline path,
+.nav-link-item:focus-visible .nav-svg-underline path,
+.nav-link-item[data-active="true"] .nav-svg-underline path {
+  stroke-dashoffset: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

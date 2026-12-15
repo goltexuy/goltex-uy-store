@@ -1,7 +1,7 @@
 // ./src/app/producto/[slug]/page.tsx
 import type { Metadata } from 'next';
 import { JERSEY_CATALOG } from '../../../services/catalogService';
-import { ProductDetailView } from '../../../components/ProductDetailView';
+import { ProductDetailView } from '../../../components/producto';
 import { formatUYU } from '../../../utils/formatters';
 
 interface ProductPageProps {
