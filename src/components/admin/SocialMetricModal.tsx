@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardPaste,
   FileCode2,
+  FileSpreadsheet,
   Loader2,
   PenLine,
   Save,
@@ -13,12 +14,14 @@ import {
   X,
 } from 'lucide-react';
 import {
+  InstagramCsvSummary,
   InstagramImportSummary,
+  parseInstagramCsvFiles,
   parseInstagramFollowersExport,
 } from '../../utils/instagramImport';
 
 const SOCIAL_PLATFORMS = ['Instagram', 'TikTok', 'Facebook', 'WhatsApp'] as const;
-type ImportMode = 'manual' | 'file' | 'paste';
+type ImportMode = 'csv' | 'file' | 'paste' | 'manual';
 
 interface SocialMetricModalProps {
   onClose: () => void;
@@ -27,10 +30,12 @@ interface SocialMetricModalProps {
 
 export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const csvInputRef = useRef<HTMLInputElement>(null);
   const [platform, setPlatform] = useState<string>('Instagram');
-  const [importMode, setImportMode] = useState<ImportMode>('file');
+  const [importMode, setImportMode] = useState<ImportMode>('csv');
   const [pastedText, setPastedText] = useState('');
   const [importSummary, setImportSummary] = useState<InstagramImportSummary | null>(null);
+  const [csvSummary, setCsvSummary] = useState<InstagramCsvSummary | null>(null);
   const [importError, setImportError] = useState('');
 
   const [periodLabel, setPeriodLabel] = useState<string>('Diciembre 2026');
@@ -52,10 +57,44 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
       return;
     }
     setImportError('');
+    setCsvSummary(null);
     setImportSummary(summary);
     setFollowers(summary.totalFollowers);
     setPeriodLabel(summary.periodLabel);
     setNotes(summary.summaryNote);
+  };
+
+  const handleCsvFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(e.target.files || []);
+    if (selected.length === 0) return;
+
+    try {
+      const loaded = await Promise.all(
+        selected
+          .filter((f) => f.size <= 15 * 1024 * 1024)
+          .map(async (f) => ({ name: f.name, content: await f.text() }))
+      );
+      const summary = parseInstagramCsvFiles(loaded);
+      if (summary.detectedFiles.length === 0) {
+        setImportError(
+          'No reconocimos el formato CSV. Subí los archivos de rendimiento de cuenta, diario, posts o interacciones de Instagram.'
+        );
+        setCsvSummary(null);
+        return;
+      }
+      setImportError('');
+      setImportSummary(null);
+      setCsvSummary(summary);
+      if (summary.followers > 0) setFollowers(summary.followers);
+      if (summary.reach > 0) setReach(summary.reach);
+      if (summary.interactions > 0) setInteractions(summary.interactions);
+      if (summary.periodLabel) setPeriodLabel(summary.periodLabel);
+      setNotes(summary.summaryNote);
+    } catch {
+      setImportError('No pudimos leer los archivos CSV seleccionados.');
+    } finally {
+      if (csvInputRef.current) csvInputRef.current.value = '';
+    }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -198,9 +237,21 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
             <div className="p-4 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold text-[#0B0D10]">
-                  Elegí cómo cargar los seguidores de Instagram:
+                  Elegí cómo cargar los datos de Instagram:
                 </p>
-                <div className="inline-flex rounded-[6px] border border-[#CBD5E1] bg-white p-0.5 text-[11px] font-semibold">
+                <div className="inline-flex flex-wrap rounded-[6px] border border-[#CBD5E1] bg-white p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setImportMode('csv')}
+                    className={`px-2.5 py-1 rounded-[4px] inline-flex items-center gap-1 transition-colors ${
+                      importMode === 'csv'
+                        ? 'bg-[#0284C7] text-white'
+                        : 'text-[#52606D] hover:text-[#0B0D10]'
+                    }`}
+                  >
+                    <FileSpreadsheet className="w-3 h-3" />
+                    CSV Reportes
+                  </button>
                   <button
                     type="button"
                     onClick={() => setImportMode('file')}
@@ -239,6 +290,35 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
                   </button>
                 </div>
               </div>
+
+              {importMode === 'csv' && (
+                <div className="space-y-2">
+                  <input
+                    ref={csvInputRef}
+                    type="file"
+                    multiple
+                    accept=".csv,text/csv"
+                    onChange={handleCsvFilesChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => csvInputRef.current?.click()}
+                    className="w-full py-4 px-4 rounded-[6px] border-2 border-dashed border-[#0284C7]/50 bg-white hover:bg-[#F0F9FF] transition-colors flex flex-col items-center justify-center gap-1.5 text-center"
+                  >
+                    <FileSpreadsheet className="w-6 h-6 text-[#0284C7]" />
+                    <span className="text-xs font-bold text-[#0B0D10]">
+                      Subir 1 o varios archivos CSV de Instagram
+                    </span>
+                    <span className="text-[11px] text-[#52606D]">
+                      Podés seleccionar juntos <code className="font-mono">rendimiento_cuenta.csv</code>,{' '}
+                      <code className="font-mono">rendimiento_diario.csv</code>,{' '}
+                      <code className="font-mono">posts.csv</code> e{' '}
+                      <code className="font-mono">interacciones.csv</code>
+                    </span>
+                  </button>
+                </div>
+              )}
 
               {importMode === 'file' && (
                 <div className="space-y-2">
@@ -290,6 +370,27 @@ export function SocialMetricModal({ onClose, onSaved }: SocialMetricModalProps) 
                 <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2">
                   {importError}
                 </p>
+              )}
+
+              {csvSummary && (
+                <div className="p-3 rounded-[6px] bg-[#F0FDF4] border border-[#BBF7D0] space-y-1.5 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-[#166534]">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>
+                      ¡CSV procesados! ({csvSummary.detectedFiles.join(' · ')})
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] text-[#15803D] tabular-nums">
+                    <span>Seguidores: <strong>{csvSummary.followers.toLocaleString('es-UY')}</strong></span>
+                    <span>Alcance: <strong>{csvSummary.reach.toLocaleString('es-UY')}</strong></span>
+                    <span>Interacciones: <strong>{csvSummary.interactions.toLocaleString('es-UY')}</strong></span>
+                    <span>Visitas perfil: <strong>{csvSummary.profileVisits.toLocaleString('es-UY')}</strong></span>
+                    <span>Vistas: <strong>{csvSummary.views.toLocaleString('es-UY')}</strong></span>
+                    {csvSummary.engagementRate && (
+                      <span>Engagement: <strong>{csvSummary.engagementRate}</strong></span>
+                    )}
+                  </div>
+                </div>
               )}
 
               {importSummary && (

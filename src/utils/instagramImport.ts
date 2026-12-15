@@ -280,3 +280,212 @@ export function parseInstagramFollowersExport(
   const followers = parseTxtFollowers(trimmed);
   return buildSummary(followers, 'txt');
 }
+
+export interface InstagramCsvSummary {
+  followers: number;
+  reach: number;
+  interactions: number;
+  profileVisits: number;
+  views: number;
+  postsCount: number;
+  engagementRate: string;
+  periodLabel: string;
+  detectedFiles: string[];
+  summaryNote: string;
+}
+
+/**
+ * RFC-4180 compliant CSV parser supporting quoted fields with embedded newlines and "" escapes.
+ */
+export function parseCsvRows(content: string): Record<string, string>[] {
+  const clean = content.replace(/^\uFEFF/, '');
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+  let currentField = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (clean[i + 1] === '"') {
+          currentField += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        currentField += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      currentRow.push(currentField);
+      currentField = '';
+    } else if (ch === '\r') {
+      if (clean[i + 1] === '\n') i += 1;
+      currentRow.push(currentField);
+      if (currentRow.some((c) => c.trim() !== '')) rows.push(currentRow);
+      currentRow = [];
+      currentField = '';
+    } else if (ch === '\n') {
+      currentRow.push(currentField);
+      if (currentRow.some((c) => c.trim() !== '')) rows.push(currentRow);
+      currentRow = [];
+      currentField = '';
+    } else {
+      currentField += ch;
+    }
+  }
+
+  if (currentField !== '' || currentRow.length > 0) {
+    currentRow.push(currentField);
+    if (currentRow.some((c) => c.trim() !== '')) rows.push(currentRow);
+  }
+
+  if (rows.length < 2) return [];
+  const headers = rows[0].map((h) => h.trim());
+  const records: Record<string, string>[] = [];
+
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r];
+    const obj: Record<string, string> = {};
+    for (let c = 0; c < headers.length; c++) {
+      obj[headers[c]] = (row[c] ?? '').trim();
+    }
+    records.push(obj);
+  }
+  return records;
+}
+
+function toInt(val: string | undefined): number {
+  if (!val) return 0;
+  const cleaned = val.replace(/[^0-9.-]/g, '');
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+}
+
+export function parseInstagramCsvFiles(
+  files: { name: string; content: string }[]
+): InstagramCsvSummary {
+  let followers = 0;
+  let reach = 0;
+  let interactions = 0;
+  let profileVisits = 0;
+  let views = 0;
+  let postsCount = 0;
+  let engagementRate = '';
+  let periodLabel = '';
+  const detectedFiles: string[] = [];
+
+  let dailyReach = 0;
+  let dailyInteractions = 0;
+  let dailyVisits = 0;
+  let dailyViews = 0;
+  let dailyFollowers = 0;
+
+  let postsReach = 0;
+  let postsInteractions = 0;
+  let postsViews = 0;
+  let postsNewFollowers = 0;
+
+  let interactionsRowsCount = 0;
+
+  for (const file of files) {
+    const records = parseCsvRows(file.content);
+    if (records.length === 0) continue;
+    const keys = Object.keys(records[0]);
+
+    // 1. Account performance summary (04_goltex_rendimiento_cuenta.csv)
+    if (keys.includes('clave_metrica') && keys.includes('valor_actual')) {
+      detectedFiles.push('Rendimiento cuenta');
+      for (const r of records) {
+        const key = r.clave_metrica;
+        const val = r.valor_actual;
+        if (!periodLabel && r.periodo) {
+          const match = /\(([^)]+)\)/.exec(r.periodo);
+          periodLabel = match ? match[1] : r.periodo;
+        }
+        if (key === 'instagram_account_follows_count') followers = toInt(val);
+        if (key === 'instagram_account_impressions_unique_count') reach = toInt(val);
+        if (key === 'ig_total_account_interactions_count') interactions = toInt(val);
+        if (key === 'instagram_account_profile_visits_count') profileVisits = toInt(val);
+        if (key === 'instagram_organic_account_content_views_count') views = toInt(val);
+        if (key === 'ig_account_engagement_rate' && val) engagementRate = val;
+      }
+      continue;
+    }
+
+    // 2. Daily performance (05_goltex_rendimiento_diario.csv)
+    if (keys.includes('accounts_reached') && keys.includes('content_interactions')) {
+      detectedFiles.push('Rendimiento diario');
+      let minDate = '';
+      let maxDate = '';
+      for (const r of records) {
+        if (r.fecha) {
+          if (!minDate || r.fecha < minDate) minDate = r.fecha;
+          if (!maxDate || r.fecha > maxDate) maxDate = r.fecha;
+        }
+        dailyReach += toInt(r.accounts_reached);
+        dailyViews += toInt(r.views);
+        dailyVisits += toInt(r.profile_visits);
+        dailyInteractions += toInt(r.content_interactions);
+        const activeF = toInt(r.active_followers);
+        if (activeF > dailyFollowers) dailyFollowers = activeF;
+      }
+      if (!periodLabel && minDate && maxDate) {
+        periodLabel = `${minDate} a ${maxDate}`;
+      }
+      continue;
+    }
+
+    // 3. Posts report (01_goltex_posts.csv)
+    if (keys.includes('alcance_impresiones_unicas') && keys.includes('interacciones_totales')) {
+      detectedFiles.push(`Posts (${records.length})`);
+      postsCount += records.length;
+      for (const r of records) {
+        postsReach += toInt(r.alcance_impresiones_unicas);
+        postsInteractions += toInt(r.interacciones_totales);
+        postsViews += toInt(r.visualizaciones_contenido);
+        postsNewFollowers += toInt(r.seguidores_nuevos_por_post);
+      }
+      continue;
+    }
+
+    // 4. Interactions log (03_goltex_interacciones.csv)
+    if (keys.includes('tipo_interaccion') && keys.includes('autor_usuario')) {
+      detectedFiles.push(`Interacciones (${records.length})`);
+      interactionsRowsCount += records.length;
+    }
+  }
+
+  const finalFollowers = followers || dailyFollowers || postsNewFollowers;
+  const finalReach = reach || dailyReach || postsReach;
+  const finalInteractions = interactions || dailyInteractions || postsInteractions || interactionsRowsCount;
+  const finalVisits = profileVisits || dailyVisits;
+  const finalViews = views || dailyViews || postsViews;
+
+  const now = new Date();
+  const fallbackPeriod = `${MONTH_NAMES_ES[now.getMonth()]} ${now.getFullYear()}`;
+  const finalPeriod = periodLabel || fallbackPeriod;
+
+  const noteParts = [`CSV (${detectedFiles.join(' + ') || 'Instagram'})`];
+  if (finalFollowers > 0) noteParts.push(`${finalFollowers.toLocaleString('es-UY')} seg.`);
+  if (finalReach > 0) noteParts.push(`${finalReach.toLocaleString('es-UY')} alcance`);
+  if (finalVisits > 0) noteParts.push(`${finalVisits.toLocaleString('es-UY')} visitas perfil`);
+  if (finalViews > 0) noteParts.push(`${finalViews.toLocaleString('es-UY')} vistas`);
+  if (engagementRate) noteParts.push(`Eng. ${engagementRate}`);
+
+  return {
+    followers: finalFollowers,
+    reach: finalReach,
+    interactions: finalInteractions,
+    profileVisits: finalVisits,
+    views: finalViews,
+    postsCount,
+    engagementRate,
+    periodLabel: finalPeriod,
+    detectedFiles,
+    summaryNote: noteParts.join(' · ').slice(0, 290),
+  };
+}
