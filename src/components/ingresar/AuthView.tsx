@@ -11,7 +11,13 @@ import { RegisterForm } from './RegisterForm';
 export function AuthView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { currentUser, loginUser, registerUser, department } = useStore();
+  const {
+    currentUser,
+    authenticateWithServer,
+    setupInitialPassword,
+    registerUser,
+    department,
+  } = useStore();
 
   const initialTab = searchParams.get('modo') === 'registro' ? 'register' : 'login';
   const redirectTarget = searchParams.get('next') || '';
@@ -34,11 +40,28 @@ export function AuthView() {
     router.push(role === 'admin' ? '/admin' : '/mi-cuenta');
   };
 
-  const handleLogin = (email: string, password: string) => {
-    const res = loginUser(email, password);
-    if (!res.ok || !res.user) return res.message;
-    navigateAfterAuth(res.user.role);
-    return null;
+  const handleLogin = async (email: string, password: string) => {
+    const res = await authenticateWithServer(email, password);
+    if (res.ok && res.user) {
+      navigateAfterAuth(res.user.role);
+    }
+    return {
+      ok: res.ok,
+      message: res.message,
+      requiresPasswordSetup: res.requiresPasswordSetup,
+    };
+  };
+
+  const handleSetupPassword = async (
+    email: string,
+    newPassword: string,
+    confirmPassword: string
+  ) => {
+    const res = await setupInitialPassword(email, newPassword, confirmPassword);
+    if (res.ok && res.user) {
+      navigateAfterAuth(res.user.role);
+    }
+    return { ok: res.ok, message: res.message };
   };
 
   const handleRegister = (payload: RegisterPayload) => {
@@ -205,6 +228,7 @@ export function AuthView() {
             {activeTab === 'login' ? (
               <LoginForm
                 onSubmit={handleLogin}
+                onSetupPassword={handleSetupPassword}
                 onSwitchToRegister={() => setActiveTab('register')}
               />
             ) : (

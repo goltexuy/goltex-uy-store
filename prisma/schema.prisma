@@ -38,11 +38,12 @@ enum ShippingMethod {
 }
 
 model User {
-  id            String            @id @default(cuid())
-  name          String
-  email         String            @unique
-  passwordHash  String
-  role          UserRole          @default(USER)
+  id                 String            @id @default(cuid())
+  name               String
+  email              String            @unique
+  passwordHash       String            @default("")
+  mustChangePassword Boolean           @default(false)
+  role               UserRole          @default(USER)
   phone         String
   documentId    String?
   department    String            @default("Montevideo")
@@ -88,6 +89,7 @@ model Product {
   createdAt     DateTime           @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime           @updatedAt @db.Timestamptz(6)
 
+  gallery       ProductImage[]
   sizes         ProductSizeStock[]
   questions     ProductQuestion[]
   favorites     Favorite[]
@@ -111,6 +113,23 @@ model ProductSizeStock {
 
   @@unique([productId, size])
   @@map("product_size_stocks")
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  isCover   Boolean  @default(false)
+  sortOrder Int      @default(0)
+  source    String   @default("local")
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, url])
+  @@index([productId, sortOrder])
+  @@index([productId, isCover])
+  @@map("product_images")
 }
 
 model ProductQuestion {

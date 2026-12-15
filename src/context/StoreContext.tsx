@@ -338,6 +338,15 @@ interface StoreContextValue {
   users: StoreUser[];
   currentUser: StoreUser | null;
   loginUser: (email: string, password: string) => { ok: boolean; message: string; user?: StoreUser };
+  authenticateWithServer: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; message: string; requiresPasswordSetup?: boolean; user?: StoreUser }>;
+  setupInitialPassword: (
+    email: string,
+    newPassword: string,
+    confirmPassword: string
+  ) => Promise<{ ok: boolean; message: string; user?: StoreUser }>;
   registerUser: (payload: RegisterPayload) => { ok: boolean; message: string; user?: StoreUser };
   logoutUser: () => void;
   updateUserProfile: (patch: Partial<Omit<StoreUser, 'id' | 'role' | 'email' | 'password' | 'createdAt'>>) => void;
@@ -793,6 +802,98 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [users, setSessionEmail, setDepartment, setPostalCode, showToast]
   );
 
+  const syncAuthenticatedUser = useCallback(
+    (dto: Omit<StoreUser, 'password'>) => {
+      const hydrated: StoreUser = { ...dto, password: '' };
+      setUsers((prev) => {
+        const exists = prev.some((u) => u.email.toLowerCase() === hydrated.email.toLowerCase());
+        if (exists) {
+          return prev.map((u) =>
+            u.email.toLowerCase() === hydrated.email.toLowerCase()
+              ? { ...u, ...hydrated, password: u.password }
+              : u
+          );
+        }
+        return [hydrated, ...prev];
+      });
+      setSessionEmail(hydrated.email);
+      if (hydrated.department) setDepartment(hydrated.department);
+      if (hydrated.postalCode) setPostalCode(hydrated.postalCode);
+      showToast(`¡Hola, ${hydrated.name.split(' ')[0]}! Sesión iniciada en GOLTEX.uy`);
+      return hydrated;
+    },
+    [setUsers, setSessionEmail, setDepartment, setPostalCode, showToast]
+  );
+
+  const authenticateWithServer = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          message?: string;
+          requiresPasswordSetup?: boolean;
+          user?: Omit<StoreUser, 'password'>;
+        };
+
+        if (data.requiresPasswordSetup) {
+          return {
+            ok: false,
+            requiresPasswordSetup: true,
+            message:
+              data.message ||
+              'Es tu primer ingreso. Definí una contraseña nueva para activar tu cuenta.',
+          };
+        }
+
+        if (res.ok && data.ok && data.user) {
+          const synced = syncAuthenticatedUser(data.user);
+          return { ok: true, message: 'Sesión iniciada correctamente.', user: synced };
+        }
+
+        if (res.status === 404) {
+          return loginUser(email, password);
+        }
+
+        return { ok: false, message: data.message || 'Correo o contraseña incorrectos.' };
+      } catch {
+        return loginUser(email, password);
+      }
+    },
+    [syncAuthenticatedUser, loginUser]
+  );
+
+  const setupInitialPassword = useCallback(
+    async (email: string, newPassword: string, confirmPassword: string) => {
+      try {
+        const res = await fetch('/api/auth/setup-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, newPassword, confirmPassword }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          message?: string;
+          user?: Omit<StoreUser, 'password'>;
+        };
+
+        if (!res.ok || !data.ok || !data.user) {
+          return { ok: false, message: data.message || 'No pudimos guardar tu contraseña.' };
+        }
+
+        const synced = syncAuthenticatedUser(data.user);
+        return { ok: true, message: 'Contraseña configurada correctamente.', user: synced };
+      } catch {
+        return { ok: false, message: 'Error de conexión al guardar tu contraseña.' };
+      }
+    },
+    [syncAuthenticatedUser]
+  );
+
   const registerUser = useCallback(
     (payload: RegisterPayload) => {
       const normalizedEmail = payload.email.trim().toLowerCase();
@@ -1013,6 +1114,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     users,
     currentUser,
     loginUser,
+    authenticateWithServer,
+    setupInitialPassword,
     registerUser,
     logoutUser,
     updateUserProfile,

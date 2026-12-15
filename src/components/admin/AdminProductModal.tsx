@@ -1,7 +1,7 @@
 'use client';
 // ./src/components/admin/AdminProductModal.tsx
-import React from 'react';
-import { Save, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, FolderOpen, Loader2, Save, Star, Trash2, Upload, X } from 'lucide-react';
 import {
   ALL_SIZES,
   JerseyCategory,
@@ -54,6 +54,132 @@ export function AdminProductModal({
   onSave,
   onCancel,
 }: AdminProductModalProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [pendingPreviews, setPendingPreviews] = useState<string[]>([]);
+  const [previewUrl, setPreviewUrl] = useState<string>(product.imageUrl || '');
+  const [isLocalPickerOpen, setIsLocalPickerOpen] = useState(false);
+  const [localImages, setLocalImages] = useState<{ url: string; folder: string; name: string }[]>([]);
+  const [localSearch, setLocalSearch] = useState('');
+  const [isLoadingLocal, setIsLoadingLocal] = useState(false);
+
+  useEffect(() => {
+    setPreviewUrl(product.imageUrl || '');
+  }, [product.imageUrl]);
+
+  const filteredLocalImages = useMemo(() => {
+    const q = localSearch.trim().toLowerCase();
+    const list = q
+      ? localImages.filter((img) => img.url.toLowerCase().includes(q))
+      : localImages;
+    return list.slice(0, 60);
+  }, [localImages, localSearch]);
+
+  const openLocalPicker = async () => {
+    const nextState = !isLocalPickerOpen;
+    setIsLocalPickerOpen(nextState);
+    if (nextState && localImages.length === 0) {
+      setIsLoadingLocal(true);
+      try {
+        const res = await fetch('/api/images/local');
+        const data = (await res.json()) as {
+          ok: boolean;
+          images?: { url: string; folder: string; name: string }[];
+        };
+        if (data.ok && data.images) setLocalImages(data.images);
+      } finally {
+        setIsLoadingLocal(false);
+      }
+    }
+  };
+
+  const toggleLocalImage = (url: string) => {
+    const exists = galleryImages.includes(url);
+    if (exists) {
+      handleRemoveImage(url);
+    } else {
+      const merged = [...galleryImages, url];
+      const nextCover = product.imageUrl || url;
+      onChange({ ...product, imageUrl: nextCover, images: merged });
+      setPreviewUrl(url);
+    }
+  };
+
+  const galleryImages = Array.from(
+    new Set(
+      [...(product.images || []), ...(product.imageUrl ? [product.imageUrl] : [])].filter(Boolean)
+    )
+  );
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadError('');
+    setIsUploading(true);
+
+    const localUrls = files.map((f) => URL.createObjectURL(f));
+    setPendingPreviews(localUrls);
+    setPreviewUrl(localUrls[0]);
+
+    const uploadedUrls: string[] = [];
+    const errors: string[] = [];
+
+    for (const file of files) {
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
+        if (!res.ok || !data.ok || !data.url) {
+          errors.push(`${file.name}: ${data.message || 'error al subir'}`);
+        } else {
+          uploadedUrls.push(data.url);
+        }
+      } catch {
+        errors.push(`${file.name}: error de red`);
+      }
+    }
+
+    localUrls.forEach((u) => URL.revokeObjectURL(u));
+    setPendingPreviews([]);
+
+    if (uploadedUrls.length > 0) {
+      const merged = Array.from(new Set([...galleryImages, ...uploadedUrls]));
+      const nextCover = product.imageUrl || uploadedUrls[0];
+      onChange({
+        ...product,
+        imageUrl: nextCover,
+        images: merged,
+      });
+      setPreviewUrl(uploadedUrls[0]);
+    }
+
+    if (errors.length > 0) {
+      setUploadError(errors.join(' · '));
+    }
+
+    setIsUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleSetCover = (url: string) => {
+    const merged = galleryImages.includes(url) ? galleryImages : [url, ...galleryImages];
+    onChange({ ...product, imageUrl: url, images: merged });
+    setPreviewUrl(url);
+  };
+
+  const handleRemoveImage = (url: string) => {
+    const remaining = galleryImages.filter((item) => item !== url);
+    const nextCover = product.imageUrl === url ? remaining[0] || '' : product.imageUrl || '';
+    onChange({
+      ...product,
+      imageUrl: nextCover || undefined,
+      images: remaining,
+    });
+    if (previewUrl === url) setPreviewUrl(nextCover);
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4 overflow-y-auto"
@@ -80,8 +206,21 @@ export function AdminProductModal({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Live Preview & Visual Designer */}
             <div className="lg:col-span-4 space-y-4">
-              <div className="aspect-[4/3] rounded-[6px] border border-[#E2E8F0] overflow-hidden bg-white">
-                <JerseyVisual product={product} />
+              <div className="aspect-[4/3] rounded-[6px] border border-[#E2E8F0] overflow-hidden bg-white relative">
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt={product.title || 'Vista previa de camiseta'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <JerseyVisual product={product} />
+                )}
+                {previewUrl && previewUrl === product.imageUrl && (
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#0B0D10]/85 text-white text-[10px] font-bold">
+                    Portada
+                  </span>
+                )}
               </div>
 
               <div className="p-3.5 rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
@@ -127,6 +266,155 @@ export function AdminProductModal({
                     placeholder="/images/... o vacío para SVG"
                     className="w-full h-9 px-2.5 rounded border border-[#CBD5E1] bg-white text-xs"
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={isUploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full h-9 px-3 rounded border border-[#0284C7] bg-[#E0F4FD] hover:bg-[#CBEBFC] disabled:opacity-65 text-[#0369A1] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Subiendo...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-3.5 h-3.5" />
+                          Subir al bucket S3
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={openLocalPicker}
+                      className="w-full h-9 px-3 rounded border border-[#CBD5E1] bg-white hover:border-[#0284C7] text-[#0B0D10] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <FolderOpen className="w-3.5 h-3.5 text-[#0284C7]" />
+                      Elegir de public/
+                    </button>
+                  </div>
+
+                  {isLocalPickerOpen && (
+                    <div className="p-2.5 rounded border border-[#CBD5E1] bg-white space-y-2">
+                      <input
+                        type="text"
+                        value={localSearch}
+                        onChange={(e) => setLocalSearch(e.target.value)}
+                        placeholder="Buscar en public/nuevas (ej: boca, penarol, messi)..."
+                        className="w-full h-8 px-2.5 rounded border border-[#CBD5E1] text-xs focus:outline-none focus:ring-1 focus:ring-[#24B3F0]"
+                      />
+                      {isLoadingLocal ? (
+                        <p className="text-[11px] text-[#64748B] py-2 text-center">Cargando imágenes de public/...</p>
+                      ) : (
+                        <div className="grid grid-cols-4 gap-1.5 max-h-44 overflow-y-auto pr-0.5">
+                          {filteredLocalImages.map((img) => {
+                            const selected = galleryImages.includes(img.url);
+                            return (
+                              <button
+                                key={img.url}
+                                type="button"
+                                onClick={() => toggleLocalImage(img.url)}
+                                title={img.url}
+                                className={`relative aspect-square rounded border overflow-hidden ${
+                                  selected
+                                    ? 'border-[#0284C7] ring-2 ring-[#0284C7]/50'
+                                    : 'border-[#E2E8F0] hover:border-[#24B3F0]'
+                                }`}
+                              >
+                                <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
+                                {selected && (
+                                  <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#0284C7] text-white flex items-center justify-center">
+                                    <Check className="w-2.5 h-2.5" />
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {uploadError && <p className="text-[11px] text-red-600">{uploadError}</p>}
+
+                  {(galleryImages.length > 0 || pendingPreviews.length > 0) && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-[11px] font-medium text-[#52606D]">
+                        Galería ({galleryImages.length}) · Elegí cuál es portada:
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {galleryImages.map((imgUrl) => {
+                          const isCover = product.imageUrl === imgUrl;
+                          return (
+                            <div
+                              key={imgUrl}
+                              className={`relative aspect-square rounded border overflow-hidden bg-white ${
+                                isCover ? 'border-[#0284C7] ring-2 ring-[#0284C7]/40' : 'border-[#CBD5E1]'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setPreviewUrl(imgUrl)}
+                                className="w-full h-full block"
+                                title="Ver vista previa"
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt="Miniatura"
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSetCover(imgUrl)}
+                                title={isCover ? 'Portada actual' : 'Usar como portada'}
+                                className={`absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-0.5 ${
+                                  isCover
+                                    ? 'bg-[#0284C7] text-white'
+                                    : 'bg-black/70 text-white hover:bg-[#0284C7]'
+                                }`}
+                              >
+                                <Star className={`w-2.5 h-2.5 ${isCover ? 'fill-white' : ''}`} />
+                                {isCover ? 'Portada' : 'Portada'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveImage(imgUrl)}
+                                title="Quitar imagen"
+                                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          );
+                        })}
+
+                        {pendingPreviews.map((blobUrl) => (
+                          <div
+                            key={blobUrl}
+                            className="relative aspect-square rounded border border-[#24B3F0] overflow-hidden bg-white opacity-75"
+                          >
+                            <img src={blobUrl} alt="Subiendo..." className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
+                              <Loader2 className="w-4 h-4 text-white animate-spin" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">

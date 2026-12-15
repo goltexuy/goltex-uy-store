@@ -47,6 +47,7 @@ export interface JerseyProduct {
   reviewCount: number;
   soldCount: number;
   imageUrl?: string;
+  images?: string[];
   visualSpec: JerseyVisualSpec;
   sizesStock: Record<JerseySize, number>;
   featured?: boolean;

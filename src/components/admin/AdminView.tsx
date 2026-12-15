@@ -1,8 +1,8 @@
 'use client';
 // ./src/components/admin/AdminView.tsx
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Plus, RotateCcw, Search, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus, RotateCcw, Search, ShieldCheck } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ALL_SIZES, CATEGORY_LABELS, JerseyCategory, JerseyProduct } from '../../services/catalogService';
 import { AdminAuthGate } from './AdminAuthGate';
@@ -31,6 +31,7 @@ function createEmptyDraft(): JerseyProduct {
     reviewCount: 1,
     soldCount: 0,
     imageUrl: '',
+    images: [],
     visualSpec: {
       primaryColor: '#24B3F0',
       secondaryColor: '#FFFFFF',
@@ -55,15 +56,19 @@ function createEmptyDraft(): JerseyProduct {
 
 export function AdminView() {
   const {
-    products,
+    products: contextProducts,
     currentUser,
     loginUser,
+    authenticateWithServer,
+    setupInitialPassword,
     saveProduct,
     deleteProduct,
     resetCatalogToDefault,
     showToast,
   } = useStore();
 
+  const [dbProducts, setDbProducts] = useState<JerseyProduct[] | null>(null);
+  const [isLoadingDb, setIsLoadingDb] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<JerseyCategory>('todos');
   const [editingProduct, setEditingProduct] = useState<JerseyProduct | null>(null);
@@ -72,21 +77,43 @@ export function AdminView() {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const isAdmin = currentUser?.role === 'admin';
+  const activeProducts = dbProducts ?? contextProducts;
+
+  const fetchDbProducts = useCallback(async () => {
+    setIsLoadingDb(true);
+    try {
+      const res = await fetch('/api/admin/products', { cache: 'no-store' });
+      const data = (await res.json()) as { ok: boolean; products?: JerseyProduct[] };
+      if (res.ok && data.ok && data.products) {
+        setDbProducts(data.products);
+      }
+    } catch {
+      // Fallback to contextProducts if DB is unreachable
+    } finally {
+      setIsLoadingDb(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAdmin) {
+      fetchDbProducts();
+    }
+  }, [isAdmin, fetchDbProducts]);
 
   const stats = useMemo(() => {
-    const totalProducts = products.length;
-    const totalStock = products.reduce(
+    const totalProducts = activeProducts.length;
+    const totalStock = activeProducts.reduce(
       (sum, p) => sum + ALL_SIZES.reduce((s, sz) => s + (p.sizesStock[sz] ?? 0), 0),
       0
     );
-    const fullCount = products.filter((p) => p.isFull).length;
-    const dealsCount = products.filter((p) => p.originalPrice && p.originalPrice > p.price).length;
+    const fullCount = activeProducts.filter((p) => p.isFull).length;
+    const dealsCount = activeProducts.filter((p) => p.originalPrice && p.originalPrice > p.price).length;
     return { totalProducts, totalStock, fullCount, dealsCount };
-  }, [products]);
+  }, [activeProducts]);
 
   const filteredList = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return products.filter((p) => {
+    return activeProducts.filter((p) => {
       if (categoryFilter !== 'todos' && p.category !== categoryFilter) return false;
       if (q) {
         const hay = `${p.title} ${p.team} ${p.league} ${p.brand} ${p.slug}`.toLowerCase();
@@ -94,10 +121,17 @@ export function AdminView() {
       }
       return true;
     });
-  }, [products, searchTerm, categoryFilter]);
+  }, [activeProducts, searchTerm, categoryFilter]);
 
   if (!isAdmin) {
-    return <AdminAuthGate currentUser={currentUser} onLogin={loginUser} />;
+    return (
+      <AdminAuthGate
+        currentUser={currentUser}
+        onLogin={authenticateWithServer}
+        onSetupPassword={setupInitialPassword}
+        onDemoAdminLogin={() => loginUser('admin@goltex.uy', 'admin2026')}
+      />
+    );
   }
 
   const openCreateModal = () => {
@@ -110,6 +144,7 @@ export function AdminView() {
     setIsCreatingNew(false);
     setEditingProduct({
       ...product,
+      images: product.images ? [...product.images] : product.imageUrl ? [product.imageUrl] : [],
       sizesStock: { ...product.sizesStock },
       visualSpec: { ...product.visualSpec },
       specs: product.specs.map((s) => ({ ...s })),
@@ -118,9 +153,36 @@ export function AdminView() {
     setFormError('');
   };
 
-  const handleDuplicate = (product: JerseyProduct) => {
+  const persistProductToDb = async (payload: JerseyProduct) => {
+    try {
+      const res = await fetch('/api/admin/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { ok: boolean; product?: JerseyProduct; message?: string };
+      if (res.ok && data.ok && data.product) {
+        setDbProducts((prev) => {
+          const list = prev ?? activeProducts;
+          const exists = list.some((p) => p.id === data.product!.id);
+          return exists
+            ? list.map((p) => (p.id === data.product!.id ? data.product! : p))
+            : [data.product!, ...list];
+        });
+        saveProduct(data.product);
+        return true;
+      }
+      setFormError(data.message || 'No pudimos guardar el producto en la base de datos.');
+      return false;
+    } catch {
+      saveProduct(payload);
+      return true;
+    }
+  };
+
+  const handleDuplicate = async (product: JerseyProduct) => {
     const suffix = Date.now().toString().slice(-4);
-    saveProduct({
+    const copy: JerseyProduct = {
       ...product,
       id: `${product.id}-copia-${suffix}`,
       slug: `${product.slug}-${suffix}`,
@@ -130,10 +192,25 @@ export function AdminView() {
       visualSpec: { ...product.visualSpec },
       specs: product.specs.map((s) => ({ ...s })),
       questions: [],
-    });
+    };
+    await persistProductToDb(copy);
+    showToast('Camiseta duplicada en la base de datos');
   };
 
-  const handleSaveDraft = (e: React.FormEvent) => {
+  const handleDelete = async (productId: string) => {
+    try {
+      const res = await fetch(`/api/admin/products/${encodeURIComponent(productId)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setDbProducts((prev) => (prev ? prev.filter((p) => p.id !== productId) : prev));
+      }
+    } finally {
+      deleteProduct(productId);
+    }
+  };
+
+  const handleSaveDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
 
@@ -141,8 +218,8 @@ export function AdminView() {
       setFormError('Completá al menos el título de publicación y el equipo o selección.');
       return;
     }
-    if (editingProduct.price <= 0) {
-      setFormError('El precio en pesos uruguayos ($U) debe ser mayor a 0.');
+    if (editingProduct.price < 0) {
+      setFormError('El precio en pesos uruguayos ($U) no puede ser negativo.');
       return;
     }
 
@@ -154,7 +231,7 @@ export function AdminView() {
         ? Math.round(editingProduct.originalPrice)
         : undefined;
 
-    saveProduct({
+    const payload: JerseyProduct = {
       ...editingProduct,
       id: resolvedId,
       slug: resolvedSlug,
@@ -166,13 +243,19 @@ export function AdminView() {
       price: Math.round(editingProduct.price),
       originalPrice: normalizedOriginal,
       imageUrl: editingProduct.imageUrl?.trim() || undefined,
+      images: editingProduct.images || [],
       visualSpec: {
         ...editingProduct.visualSpec,
         crestLabel: (editingProduct.visualSpec.crestLabel || 'GOL').toUpperCase().slice(0, 5),
       },
       specs: editingProduct.specs.filter((s) => s.label.trim() && s.value.trim()),
-    });
-    setEditingProduct(null);
+    };
+
+    const ok = await persistProductToDb(payload);
+    if (ok) {
+      setEditingProduct(null);
+      showToast('Producto guardado en Prisma Postgres');
+    }
   };
 
   return (
@@ -186,7 +269,7 @@ export function AdminView() {
             <ArrowLeft className="w-3.5 h-3.5" />
             Ver tienda en vivo
           </Link>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-[24px] font-bold text-[#0B0D10] leading-tight">
               Panel Admin · Gestión de Productos
             </h1>
@@ -275,13 +358,20 @@ export function AdminView() {
         </div>
       </div>
 
-      <AdminProductTable
-        products={filteredList}
-        onCreateNew={openCreateModal}
-        onEdit={openEditModal}
-        onDuplicate={handleDuplicate}
-        onDelete={deleteProduct}
-      />
+      {isLoadingDb ? (
+        <div className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.12)] p-12 flex items-center justify-center gap-3 text-sm text-[#52606D]">
+          <Loader2 className="w-5 h-5 animate-spin text-[#0284C7]" />
+          <span>Cargando catálogo desde Prisma Postgres...</span>
+        </div>
+      ) : (
+        <AdminProductTable
+          products={filteredList}
+          onCreateNew={openCreateModal}
+          onEdit={openEditModal}
+          onDuplicate={handleDuplicate}
+          onDelete={handleDelete}
+        />
+      )}
 
       {editingProduct && (
         <AdminProductModal
