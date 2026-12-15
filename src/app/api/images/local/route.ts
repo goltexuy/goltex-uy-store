@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
+import { requireAdminUser } from '../../../../lib/auth';
 
 interface LocalImageEntry {
   url: string;
@@ -33,6 +34,9 @@ function scanDirectory(basePublicDir: string, subDir: string, entries: LocalImag
 
 export async function GET() {
   try {
+    const authError = await requireAdminUser();
+    if (authError) return authError;
+
     const publicDir = path.join(process.cwd(), 'public');
     const entries: LocalImageEntry[] = [];
     scanDirectory(publicDir, 'nuevas', entries);

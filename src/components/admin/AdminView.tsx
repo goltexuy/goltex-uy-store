@@ -129,7 +129,9 @@ export function AdminView() {
         currentUser={currentUser}
         onLogin={authenticateWithServer}
         onSetupPassword={setupInitialPassword}
-        onDemoAdminLogin={() => loginUser('admin@goltex.uy', 'admin2026')}
+        onDemoAdminLogin={async () => {
+          await authenticateWithServer('admin@goltex.uy', 'admin2026');
+        }}
       />
     );
   }

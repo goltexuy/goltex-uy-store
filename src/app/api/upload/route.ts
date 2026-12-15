@@ -1,5 +1,6 @@
 // ./src/app/api/upload/route.ts
 import { NextResponse } from 'next/server';
+import { requireAdminUser } from '../../../lib/auth';
 import { isS3Configured, uploadProductImage } from '../../../lib/s3';
 
 const ALLOWED_TYPES = new Set([
@@ -14,6 +15,9 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(req: Request) {
   try {
+    const authError = await requireAdminUser();
+    if (authError) return authError;
+
     if (!isS3Configured()) {
       return NextResponse.json(
         {

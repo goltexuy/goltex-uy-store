@@ -1,5 +1,6 @@
 // ./src/app/api/products/[id]/questions/route.ts
 import { NextResponse } from 'next/server';
+import { getSessionUserId } from '../../../../../lib/auth';
 import { prisma } from '../../../../../lib/prisma';
 
 export async function POST(
@@ -11,19 +12,32 @@ export async function POST(
     const body = (await req.json()) as { question?: string };
     const clean = (body.question || '').trim();
 
-    if (!clean) {
+    if (!clean || clean.length > 500) {
       return NextResponse.json(
-        { ok: false, message: 'Escribí una pregunta válida.' },
+        { ok: false, message: 'Escribí una pregunta válida (máximo 500 caracteres).' },
         { status: 400 }
       );
     }
 
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true },
+    });
+    if (!product) {
+      return NextResponse.json(
+        { ok: false, message: 'Producto no encontrado.' },
+        { status: 404 }
+      );
+    }
+
+    const userId = await getSessionUserId();
     const answer =
       '¡Hola! Gracias por tu consulta. Confirmamos stock, medidas reales y fotos por WhatsApp o Instagram @goltex.uy.';
 
     const created = await prisma.productQuestion.create({
       data: {
         productId,
+        userId: userId ?? null,
         question: clean,
         answer,
         answeredAt: new Date(),

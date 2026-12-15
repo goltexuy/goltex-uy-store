@@ -256,7 +256,7 @@ export function ProductPurchaseBox({
         {isUnavailable ? (
           <>
             {isOutOfStock && (
-              <p className="text-xs font-semibold text-[#94A3B8] text-center py-2 px-3 rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0]">
+              <p className="text-xs font-semibold text-[#92400E] text-center py-2 px-3 rounded-[6px] bg-[#FEF3C7] border border-[#FDE68A]">
                 Sin stock · Consultar reposición
               </p>
             )}

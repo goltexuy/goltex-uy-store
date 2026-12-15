@@ -1,6 +1,7 @@
 // ./src/app/api/admin/products/route.ts
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
+import { requireAdminUser } from '../../../../lib/auth';
 import { prisma } from '../../../../lib/prisma';
 import {
   getCatalogProducts,
@@ -13,17 +14,30 @@ import {
 import { ALL_SIZES, JerseyProduct } from '../../../../services/catalogService';
 
 export async function GET() {
+  const authError = await requireAdminUser();
+  if (authError) return authError;
+
   const products = await getCatalogProducts();
   return NextResponse.json({ ok: true, products });
 }
 
 export async function POST(req: Request) {
   try {
+    const authError = await requireAdminUser();
+    if (authError) return authError;
+
     const body = (await req.json()) as JerseyProduct;
 
     if (!body.title?.trim() || !body.team?.trim() || !body.slug?.trim()) {
       return NextResponse.json(
         { ok: false, message: 'Faltan título, equipo o slug del producto.' },
+        { status: 400 }
+      );
+    }
+
+    if (typeof body.price !== 'number' || Number.isNaN(body.price) || body.price < 0) {
+      return NextResponse.json(
+        { ok: false, message: 'El precio en $U debe ser un número válido mayor o igual a 0.' },
         { status: 400 }
       );
     }
@@ -97,6 +111,7 @@ export async function POST(req: Request) {
     await Promise.all(
       ALL_SIZES.map((sz) => {
         const sizeEnum = sz as PrismaSize;
+        const safeStock = Math.max(0, Math.round(Number(body.sizesStock?.[sz] ?? 0)) || 0);
         return prisma.productSizeStock.upsert({
           where: {
             productId_size: {
@@ -104,11 +119,11 @@ export async function POST(req: Request) {
               size: sizeEnum,
             },
           },
-          update: { stock: body.sizesStock?.[sz] ?? 0 },
+          update: { stock: safeStock },
           create: {
             productId: saved.id,
             size: sizeEnum,
-            stock: body.sizesStock?.[sz] ?? 0,
+            stock: safeStock,
           },
         });
       })

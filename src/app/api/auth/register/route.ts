@@ -4,10 +4,12 @@ import { UserRole } from '@prisma/client';
 import { prisma } from '../../../../lib/prisma';
 import {
   hashPassword,
-  SESSION_COOKIE_NAME,
+  isValidEmail,
+  setSessionCookie,
   signSessionToken,
   toAuthUserDto,
 } from '../../../../lib/auth';
+import { URUGUAY_DEPARTMENTS } from '../../../../services/catalogService';
 
 export async function POST(req: Request) {
   try {
@@ -27,7 +29,7 @@ export async function POST(req: Request) {
     const name = (body.name || '').trim();
     const password = body.password || '';
 
-    if (!name || !email || password.length < 6) {
+    if (!name || !isValidEmail(email) || password.length < 6) {
       return NextResponse.json(
         {
           ok: false,
@@ -36,6 +38,11 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    const department =
+      body.department && URUGUAY_DEPARTMENTS.includes(body.department)
+        ? body.department
+        : 'Montevideo';
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -54,7 +61,7 @@ export async function POST(req: Request) {
         role: UserRole.USER,
         phone: (body.phone || '').trim(),
         documentId: body.documentId?.trim() || null,
-        department: body.department || 'Montevideo',
+        department,
         locality: (body.locality || '').trim(),
         streetAddress: (body.streetAddress || '').trim(),
         postalCode: (body.postalCode || '').trim(),
@@ -64,13 +71,7 @@ export async function POST(req: Request) {
     const dto = toAuthUserDto(created);
     const token = signSessionToken(dto);
     const res = NextResponse.json({ ok: true, user: dto });
-    res.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    setSessionCookie(res, token);
     return res;
   } catch {
     return NextResponse.json(

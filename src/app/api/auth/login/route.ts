@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
 import {
-  SESSION_COOKIE_NAME,
+  setSessionCookie,
   signSessionToken,
   toAuthUserDto,
   verifyPassword,
@@ -49,13 +49,7 @@ export async function POST(req: Request) {
     const dto = toAuthUserDto(user);
     const token = signSessionToken(dto);
     const res = NextResponse.json({ ok: true, user: dto });
-    res.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    setSessionCookie(res, token);
     return res;
   } catch {
     return NextResponse.json(

@@ -164,15 +164,16 @@ export function CartItemsStep({
                         </span>
                         <button
                           type="button"
+                          disabled={item.quantity >= Math.min(10, item.product.sizesStock[item.size] ?? 0)}
                           onClick={() => onUpdateQuantity(item.key, 1)}
                           aria-label="Sumar unidad"
-                          className="w-8 h-8 flex items-center justify-center text-[#0284C7] hover:bg-[#F0F9FF]"
+                          className="w-8 h-8 flex items-center justify-center text-[#0284C7] hover:bg-[#F0F9FF] disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
                       <span className="text-xs text-[#64748B] tabular-nums">
-                        {item.product.sizesStock[item.size] ?? 5} disponibles
+                        {item.product.sizesStock[item.size] ?? 0} disponibles
                       </span>
                     </div>
 

@@ -1,5 +1,6 @@
 // ./src/app/api/admin/products/[id]/route.ts
 import { NextResponse } from 'next/server';
+import { requireAdminUser } from '../../../../../lib/auth';
 import { prisma } from '../../../../../lib/prisma';
 
 export async function DELETE(
@@ -7,6 +8,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authError = await requireAdminUser();
+    if (authError) return authError;
+
     const { id } = await context.params;
     await prisma.product.delete({ where: { id } });
     return NextResponse.json({ ok: true });

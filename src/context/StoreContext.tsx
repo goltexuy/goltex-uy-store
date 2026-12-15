@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  ALL_SIZES,
   JerseyCategory,
   JerseyProduct,
   JerseySize,
@@ -93,6 +94,7 @@ export interface CompletedOrder {
   shippingCost: number;
   paymentMethod: string;
   installments: number;
+  couponCode?: string;
   subtotal: number;
   discountAmount: number;
   total: number;
@@ -499,6 +501,19 @@ export function StoreProvider({
       customNumber = '',
       openDrawerImmediately = false
     ) => {
+      const product = catalog.find((p) => p.id === productId);
+      if (!product || product.price <= 0) {
+        showToast('Consultá disponibilidad de esta camiseta por @goltex.uy');
+        return;
+      }
+
+      const availableStock = product.sizesStock[size] ?? 0;
+      if (availableStock <= 0) {
+        showToast(`Sin stock disponible en talle ${size}`);
+        return;
+      }
+
+      const maxQty = Math.min(10, availableStock);
       const cleanName = customName.trim().toUpperCase();
       const cleanNumber = customNumber.trim();
       const key = `${productId}__${size}__${cleanName}__${cleanNumber}`;
@@ -507,7 +522,7 @@ export function StoreProvider({
         const existing = prev.find((item) => item.key === key);
         if (existing) {
           return prev.map((item) =>
-            item.key === key ? { ...item, quantity: Math.min(10, item.quantity + quantity) } : item
+            item.key === key ? { ...item, quantity: Math.min(maxQty, item.quantity + quantity) } : item
           );
         }
         return [
@@ -516,17 +531,14 @@ export function StoreProvider({
             key,
             productId,
             size,
-            quantity,
+            quantity: Math.min(maxQty, Math.max(1, quantity)),
             customName: cleanName || undefined,
             customNumber: cleanNumber || undefined,
           },
         ];
       });
 
-      const product = catalog.find((p) => p.id === productId);
-      showToast(
-        product ? `Agregaste ${product.team} (Talle ${size}) al carrito` : 'Camiseta agregada al carrito'
-      );
+      showToast(`Agregaste ${product.team} (Talle ${size}) al carrito`);
 
       if (openDrawerImmediately) {
         setIsCartOpen(true);
@@ -539,13 +551,17 @@ export function StoreProvider({
     (itemKey: string, delta: number) => {
       setCart((prev) =>
         prev
-          .map((item) =>
-            item.key === itemKey ? { ...item, quantity: Math.min(10, item.quantity + delta) } : item
-          )
+          .map((item) => {
+            if (item.key !== itemKey) return item;
+            if (delta < 0) return { ...item, quantity: item.quantity + delta };
+            const product = catalog.find((p) => p.id === item.productId);
+            const stockLimit = product ? Math.min(10, Math.max(0, product.sizesStock[item.size] ?? 0)) : 10;
+            return { ...item, quantity: Math.min(stockLimit, item.quantity + delta) };
+          })
           .filter((item) => item.quantity > 0)
       );
     },
-    [setCart]
+    [catalog, setCart]
   );
 
   const updateCartItemSize = useCallback(
@@ -553,6 +569,11 @@ export function StoreProvider({
       setCart((prev) => {
         const target = prev.find((item) => item.key === itemKey);
         if (!target || target.size === newSize) return prev;
+        const product = catalog.find((p) => p.id === target.productId);
+        const newSizeStock = product ? (product.sizesStock[newSize] ?? 0) : 10;
+        if (newSizeStock <= 0) return prev;
+
+        const maxQty = Math.min(10, newSizeStock);
         const newKey = `${target.productId}__${newSize}__${target.customName || ''}__${target.customNumber || ''}`;
         const existingWithNewSize = prev.find((item) => item.key === newKey);
 
@@ -561,18 +582,20 @@ export function StoreProvider({
             .filter((item) => item.key !== itemKey)
             .map((item) =>
               item.key === newKey
-                ? { ...item, quantity: Math.min(10, item.quantity + target.quantity) }
+                ? { ...item, quantity: Math.min(maxQty, item.quantity + target.quantity) }
                 : item
             );
         }
 
         return prev.map((item) =>
-          item.key === itemKey ? { ...item, key: newKey, size: newSize } : item
+          item.key === itemKey
+            ? { ...item, key: newKey, size: newSize, quantity: Math.min(maxQty, item.quantity) }
+            : item
         );
       });
       showToast(`Talle actualizado a ${newSize}`);
     },
-    [setCart, showToast]
+    [catalog, setCart, showToast]
   );
 
   const removeFromCart = useCallback(
@@ -741,16 +764,25 @@ export function StoreProvider({
         const matched =
           (item.productId && catalog.find((p) => p.id === item.productId)) ||
           catalog.find((p) => p.title === item.title || p.team === item.team);
-        if (matched) {
-          addToCart(matched.id, item.size, item.quantity, '', '', false);
-          addedCount += item.quantity;
-        }
+        if (!matched || matched.price <= 0) return;
+
+        const targetSize =
+          (matched.sizesStock[item.size] ?? 0) > 0
+            ? item.size
+            : ALL_SIZES.find((s) => (matched.sizesStock[s] ?? 0) > 0);
+        if (!targetSize) return;
+
+        addToCart(matched.id, targetSize, item.quantity, '', '', false);
+        addedCount += item.quantity;
       });
+
       if (addedCount > 0) {
         openCartPage('cart');
+      } else {
+        showToast('Las camisetas de este pedido ya no tienen stock disponible');
       }
     },
-    [catalog, addToCart, openCartPage]
+    [catalog, addToCart, openCartPage, showToast]
   );
 
   const saveProduct = useCallback(
@@ -805,6 +837,17 @@ export function StoreProvider({
     [users, setSessionEmail, setDepartment, setPostalCode, showToast]
   );
 
+  const refreshOrdersFromServer = useCallback(() => {
+    fetch('/api/orders', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data: { ok: boolean; orders?: CompletedOrder[] }) => {
+        if (data.ok && Array.isArray(data.orders)) {
+          setOrderHistory(data.orders.map((o) => normalizeOrderTracking(o)));
+        }
+      })
+      .catch(() => {});
+  }, [setOrderHistory]);
+
   const syncAuthenticatedUser = useCallback(
     (dto: Omit<StoreUser, 'password'>) => {
       const hydrated: StoreUser = { ...dto, password: '' };
@@ -813,7 +856,7 @@ export function StoreProvider({
         if (exists) {
           return prev.map((u) =>
             u.email.toLowerCase() === hydrated.email.toLowerCase()
-              ? { ...u, ...hydrated, password: u.password }
+              ? { ...u, ...hydrated, password: '' }
               : u
           );
         }
@@ -822,10 +865,11 @@ export function StoreProvider({
       setSessionEmail(hydrated.email);
       if (hydrated.department) setDepartment(hydrated.department);
       if (hydrated.postalCode) setPostalCode(hydrated.postalCode);
+      refreshOrdersFromServer();
       showToast(`¡Hola, ${hydrated.name.split(' ')[0]}! Sesión iniciada en GOLTEX.uy`);
       return hydrated;
     },
-    [setUsers, setSessionEmail, setDepartment, setPostalCode, showToast]
+    [setUsers, setSessionEmail, setDepartment, setPostalCode, refreshOrdersFromServer, showToast]
   );
 
   const authenticateWithServer = useCallback(
@@ -962,9 +1006,11 @@ export function StoreProvider({
 
   const logoutUser = useCallback(() => {
     setSessionEmail(null);
+    setOrderHistory([]);
+    setLastOrder(null);
     fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     showToast('Cerraste sesión en GOLTEX.uy');
-  }, [setSessionEmail, showToast]);
+  }, [setSessionEmail, setOrderHistory, showToast]);
 
   const updateUserProfile = useCallback(
     (patch: Partial<Omit<StoreUser, 'id' | 'role' | 'email' | 'password' | 'createdAt'>>) => {
@@ -1028,10 +1074,16 @@ export function StoreProvider({
           setUsers((prev) => {
             const exists = prev.some((u) => u.email.toLowerCase() === dto.email.toLowerCase());
             return exists
-              ? prev.map((u) => (u.email.toLowerCase() === dto.email.toLowerCase() ? { ...u, ...dto } : u))
+              ? prev.map((u) =>
+                  u.email.toLowerCase() === dto.email.toLowerCase()
+                    ? { ...u, ...dto, password: '' }
+                    : u
+                )
               : [dto, ...prev];
           });
           setSessionEmail(dto.email);
+        } else if (data.ok && data.user === null) {
+          setSessionEmail(null);
         }
       })
       .catch(() => {});
@@ -1079,7 +1131,14 @@ export function StoreProvider({
     return sorted;
   }, [catalog, searchQuery, activeCategory, selectedSizeFilter, onlyFullShipping, onlyDeals, sortBy]);
 
-  const cartCount = useMemo(() => cart.reduce((acc, item) => acc + item.quantity, 0), [cart]);
+  const cartCount = useMemo(
+    () =>
+      cart.reduce((acc, item) => {
+        const exists = catalog.some((p) => p.id === item.productId);
+        return exists ? acc + item.quantity : acc;
+      }, 0),
+    [cart, catalog]
+  );
 
   const cartSubtotal = useMemo(() => {
     return cart.reduce((sum, item) => {

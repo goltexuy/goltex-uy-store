@@ -1,5 +1,6 @@
 'use client';
 // ./src/components/CartDrawer.tsx
+import { useEffect } from 'react';
 import { X, Trash2, Plus, Minus, ShoppingBag, Zap, Truck } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { PERSONALIZATION_FEE, URUGUAY_DEPARTMENTS } from '../../services/catalogService';
@@ -27,6 +28,20 @@ export function CartDrawer() {
     openProduct,
   } = useStore();
 
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsCartOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isCartOpen, setIsCartOpen]);
+
   if (!isCartOpen) return null;
 
   const detailedItems = cart
@@ -42,12 +57,16 @@ export function CartDrawer() {
 
   return (
     <div
+      onClick={() => setIsCartOpen(false)}
       className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label="Resumen rápido del carrito"
     >
-      <div className="w-full max-w-[440px] bg-white h-full shadow-2xl flex flex-col">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[440px] bg-white h-full shadow-2xl flex flex-col"
+      >
         {/* Drawer Header */}
         <div className="px-5 py-3.5 bg-[#24B3F0] flex items-center justify-between border-b border-black/10">
           <div className="flex items-center gap-2.5">
@@ -168,9 +187,10 @@ export function CartDrawer() {
                         </span>
                         <button
                           type="button"
+                          disabled={item.quantity >= Math.min(10, item.product.sizesStock[item.size] ?? 10)}
                           onClick={() => updateCartQuantity(item.key, 1)}
                           aria-label="Sumar unidad"
-                          className="w-7 h-7 flex items-center justify-center text-[#0284C7] hover:bg-[#F0F9FF]"
+                          className="w-7 h-7 flex items-center justify-center text-[#0284C7] hover:bg-[#F0F9FF] disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>

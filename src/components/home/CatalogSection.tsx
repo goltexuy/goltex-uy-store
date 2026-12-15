@@ -1,6 +1,6 @@
 'use client';
 // ./src/components/CatalogSection.tsx
-import { Zap, SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { Zap, SlidersHorizontal, RotateCcw, Search, X } from 'lucide-react';
 import { useStore, SortOption } from '../../context/StoreContext';
 import {
   ALL_SIZES,
@@ -16,6 +16,7 @@ export function CatalogSection() {
     products,
     filteredProducts,
     searchQuery,
+    setSearchQuery,
     activeCategory,
     setActiveCategory,
     selectedSizeFilter,
@@ -133,6 +134,29 @@ export function CatalogSection() {
 
         {/* Filter Bar Card */}
         <div className="bg-white rounded-[6px] shadow-[0_1px_2px_0_rgba(0,0,0,0.12)] p-4 mb-5 space-y-3.5">
+          {/* Search Input */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar camiseta por equipo, liga, marca o temporada..."
+              aria-label="Buscar camisetas en el catálogo"
+              className="w-full h-10 pl-9 pr-9 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white text-sm text-[#0B0D10] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#24B3F0] transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0B0D10] rounded"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
           {/* Row 1: Category Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filtrar por categoría">
@@ -178,6 +202,7 @@ export function CatalogSection() {
               </span>
               <button
                 type="button"
+                aria-pressed={selectedSizeFilter === 'todos'}
                 onClick={() => setSelectedSizeFilter('todos')}
                 className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                   selectedSizeFilter === 'todos'
@@ -191,6 +216,7 @@ export function CatalogSection() {
                 <button
                   key={size}
                   type="button"
+                  aria-pressed={selectedSizeFilter === size}
                   onClick={() => setSelectedSizeFilter(size)}
                   className={`min-w-[34px] px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                     selectedSizeFilter === size

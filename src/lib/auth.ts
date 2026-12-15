@@ -1,20 +1,37 @@
 // ./src/lib/auth.ts
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
-import { User } from '@prisma/client';
+import { NextResponse } from 'next/server';
+import { User, UserRole } from '@prisma/client';
+import { prisma } from './prisma';
 
 const SESSION_COOKIE_NAME = 'goltex_session';
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 function getAuthSecret(): string {
-  return (
-    process.env.AUTH_SECRET ||
-    process.env.ENCRYPTION_KEY ||
-    'goltex-dev-fallback-secret-change-in-env'
-  );
+  const secret = process.env.AUTH_SECRET || process.env.ENCRYPTION_KEY;
+  if (!secret && process.env.NODE_ENV === 'production') {
+    console.warn('[GOLTEX auth] AUTH_SECRET no está configurado en producción.');
+  }
+  return secret || 'goltex-dev-fallback-secret-change-in-env';
 }
 
 function getEncryptionPepper(): string {
   return process.env.ENCRYPTION_KEY || process.env.AUTH_SECRET || '';
+}
+
+export function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+export function setSessionCookie(res: NextResponse, token: string): void {
+  res.cookies.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  });
 }
 
 export function getGoogleOAuthConfig() {
@@ -128,6 +145,33 @@ export async function getSessionUserId(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+export async function getSessionUser(): Promise<User | null> {
+  const userId = await getSessionUserId();
+  if (!userId) return null;
+  try {
+    return await prisma.user.findUnique({ where: { id: userId } });
+  } catch {
+    return null;
+  }
+}
+
+export async function requireAdminUser(): Promise<NextResponse | null> {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json(
+      { ok: false, message: 'Sesión no iniciada. Ingresá como administrador.' },
+      { status: 401 }
+    );
+  }
+  if (user.role !== UserRole.ADMIN) {
+    return NextResponse.json(
+      { ok: false, message: 'Acceso denegado. Se requieren permisos de administrador.' },
+      { status: 403 }
+    );
+  }
+  return null;
 }
 
 export { SESSION_COOKIE_NAME };

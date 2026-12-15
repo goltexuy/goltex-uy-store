@@ -3,7 +3,7 @@
 import React from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { CompletedOrder } from '../../context/StoreContext';
-import { JerseyProduct } from '../../services/catalogService';
+import { ALL_SIZES, JerseyProduct } from '../../services/catalogService';
 import { formatUYU } from '../../utils/formatters';
 import { JerseyVisual } from '../producto/JerseyVisual';
 
@@ -68,7 +68,7 @@ export function EmptyCartView({
                   onClick={() => onQuickAdd(product.id)}
                   className="mt-2 px-3 py-1 rounded-[4px] bg-[#E0F4FD] hover:bg-[#CBEBFC] text-[#0369A1] text-xs font-semibold transition-colors"
                 >
-                  + Agregar (Talle L)
+                  + Agregar (Talle {ALL_SIZES.find((s) => (product.sizesStock[s] ?? 0) > 0) ?? 'L'})
                 </button>
               </div>
             </div>

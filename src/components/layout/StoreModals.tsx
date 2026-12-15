@@ -1,5 +1,6 @@
 'use client';
 // ./src/components/StoreModals.tsx
+import { useEffect } from 'react';
 import { X, MapPin, Heart, CreditCard, ShieldCheck, Check } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { PAYMENT_METHODS_UY, URUGUAY_DEPARTMENTS } from '../../services/catalogService';
@@ -25,18 +26,41 @@ export function StoreModals() {
   } = useStore();
 
   const favoriteProducts = products.filter((p) => favorites.includes(p.id));
+  const anyModalOpen = isLocationModalOpen || isPaymentModalOpen || isFavoritesOpen;
+
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsLocationModalOpen(false);
+        setIsPaymentModalOpen(false);
+        setIsFavoritesOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [anyModalOpen, setIsLocationModalOpen, setIsPaymentModalOpen, setIsFavoritesOpen]);
 
   return (
     <>
       {/* 1. Department / Shipping Location Modal */}
       {isLocationModalOpen && (
         <div
+          onClick={() => setIsLocationModalOpen(false)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-label="Elegí tu departamento de entrega"
         >
-          <div className="w-full max-w-[480px] bg-white rounded-[8px] shadow-2xl overflow-hidden">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[480px] bg-white rounded-[8px] shadow-2xl overflow-hidden"
+          >
             <div className="px-5 py-4 border-b border-[#EEEEEE] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-[#0284C7]" />
@@ -95,12 +119,16 @@ export function StoreModals() {
       {/* 2. Payment Methods & Compra Protegida Modal */}
       {isPaymentModalOpen && (
         <div
+          onClick={() => setIsPaymentModalOpen(false)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-label="Medios de pago y garantía en Uruguay"
         >
-          <div className="w-full max-w-[540px] bg-white rounded-[8px] shadow-2xl overflow-hidden">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[540px] bg-white rounded-[8px] shadow-2xl overflow-hidden"
+          >
             <div className="px-5 py-4 border-b border-[#EEEEEE] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-[#0284C7]" />
@@ -142,12 +170,16 @@ export function StoreModals() {
       {/* 3. Favorites Slide-over Panel */}
       {isFavoritesOpen && (
         <div
+          onClick={() => setIsFavoritesOpen(false)}
           className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-label="Tus camisetas favoritas"
         >
-          <div className="w-full max-w-[420px] bg-white h-full shadow-2xl flex flex-col">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[420px] bg-white h-full shadow-2xl flex flex-col"
+          >
             <div className="px-5 py-3.5 bg-[#24B3F0] flex items-center justify-between border-b border-black/10">
               <div className="flex items-center gap-2.5">
                 <img

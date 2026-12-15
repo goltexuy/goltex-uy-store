@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { CompletedOrder, useStore } from '../../context/StoreContext';
-import { PERSONALIZATION_FEE } from '../../services/catalogService';
+import { ALL_SIZES, PERSONALIZATION_FEE } from '../../services/catalogService';
 import {
   calculateInstallment,
   detectCardBrand,
@@ -179,6 +179,7 @@ export function CartCheckoutView() {
         isFull: Boolean(selectedShippingOption.isFull),
         paymentMethod: getPaymentSummaryText(),
         installments: paymentType === 'credito' ? installments : 1,
+        couponCode: appliedCoupon ?? undefined,
         subtotal: cartSubtotal,
         discountAmount: couponDiscountAmount,
         total: cartGrandTotal,
@@ -274,11 +275,22 @@ export function CartCheckoutView() {
         />
       ) : detailedItems.length === 0 ? (
         <EmptyCartView
-          suggestedProducts={products.slice(0, 3)}
+          suggestedProducts={products
+            .filter(
+              (p) =>
+                p.price > 0 && ALL_SIZES.some((s) => (p.sizesStock[s] ?? 0) > 0)
+            )
+            .slice(0, 3)}
           orderHistory={orderHistory}
           onGoHome={goHome}
           onOpenProduct={openProduct}
-          onQuickAdd={(id) => addToCart(id, 'L', 1, '', '', false)}
+          onQuickAdd={(id) => {
+            const prod = products.find((p) => p.id === id);
+            const firstAvailable = prod
+              ? ALL_SIZES.find((s) => (prod.sizesStock[s] ?? 0) > 0) ?? 'L'
+              : 'L';
+            addToCart(id, firstAvailable, 1, '', '', false);
+          }}
           onOpenOrders={(code) => openOrdersPage(code)}
         />
       ) : (
