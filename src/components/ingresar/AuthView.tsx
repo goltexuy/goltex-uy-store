@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Lock, ShieldCheck, UserCheck, Zap } from 'lucide-react';
 import { RegisterPayload, useStore } from '../../context/StoreContext';
+import { sanitizeInternalRedirect } from '../../utils/security';
 import { LoginForm } from './LoginForm';
 import { RegisterForm } from './RegisterForm';
 
@@ -20,7 +21,7 @@ export function AuthView() {
   } = useStore();
 
   const initialTab = searchParams.get('modo') === 'registro' ? 'register' : 'login';
-  const redirectTarget = searchParams.get('next') || '';
+  const redirectTarget = sanitizeInternalRedirect(searchParams.get('next'));
   const [activeTab, setActiveTab] = useState<'login' | 'register'>(initialTab);
 
   useEffect(() => {

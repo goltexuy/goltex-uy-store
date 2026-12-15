@@ -63,6 +63,8 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
             id="reg-name"
             type="text"
             required
+            autoComplete="name"
+            maxLength={80}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ej: Valentina Sosa"
@@ -78,6 +80,8 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
             id="reg-email"
             type="email"
             required
+            autoComplete="email"
+            maxLength={120}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="valentina@correo.uy"
@@ -93,6 +97,8 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
             id="reg-phone"
             type="tel"
             required
+            autoComplete="tel"
+            maxLength={20}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="099 123 456"
@@ -107,6 +113,7 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
           <input
             id="reg-doc"
             type="text"
+            maxLength={16}
             value={documentId}
             onChange={(e) => setDocumentId(e.target.value)}
             placeholder="Ej: 4.821.330-2"
@@ -139,6 +146,8 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
           <input
             id="reg-locality"
             type="text"
+            autoComplete="address-level2"
+            maxLength={80}
             value={locality}
             onChange={(e) => setLocality(e.target.value)}
             placeholder="Ej: Cordón / Punta Carretas"
@@ -153,6 +162,8 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
           <input
             id="reg-cp"
             type="text"
+            inputMode="numeric"
+            autoComplete="postal-code"
             maxLength={5}
             value={postalCode}
             onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
@@ -168,6 +179,8 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
           <input
             id="reg-street"
             type="text"
+            autoComplete="street-address"
+            maxLength={140}
             value={streetAddress}
             onChange={(e) => setStreetAddress(e.target.value)}
             placeholder="Ej: Bvar. Artigas 1820, Apto 302"
@@ -183,7 +196,9 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
             id="reg-pass"
             type="password"
             required
+            autoComplete="new-password"
             minLength={6}
+            maxLength={128}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••"
@@ -199,7 +214,9 @@ export function RegisterForm({ defaultDepartment, onSubmit }: RegisterFormProps)
             id="reg-pass2"
             type="password"
             required
+            autoComplete="new-password"
             minLength={6}
+            maxLength={128}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="••••••"

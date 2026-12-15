@@ -10,6 +10,7 @@ import {
   JerseyVisualSpec,
 } from '../../services/catalogService';
 import { JerseyVisual } from '../producto/JerseyVisual';
+import { sanitizeImageUrl } from '../../utils/security';
 
 const IMAGE_PRESETS = [
   { label: 'Sin foto (usar diseño SVG en vivo)', value: '' },
@@ -106,9 +107,12 @@ export function AdminProductModal({
     }
   };
 
+  const safePreviewUrl = sanitizeImageUrl(previewUrl, { allowBlob: true });
   const galleryImages = Array.from(
     new Set(
-      [...(product.images || []), ...(product.imageUrl ? [product.imageUrl] : [])].filter(Boolean)
+      [...(product.images || []), ...(product.imageUrl ? [product.imageUrl] : [])]
+        .map((url) => sanitizeImageUrl(url))
+        .filter(Boolean)
     )
   );
 
@@ -207,16 +211,16 @@ export function AdminProductModal({
             {/* Left: Live Preview & Visual Designer */}
             <div className="lg:col-span-4 space-y-4">
               <div className="aspect-[4/3] rounded-[6px] border border-[#E2E8F0] overflow-hidden bg-white relative">
-                {previewUrl ? (
+                {safePreviewUrl ? (
                   <img
-                    src={previewUrl}
+                    src={safePreviewUrl}
                     alt={product.title || 'Vista previa de camiseta'}
                     className="w-full h-full object-cover"
                   />
                 ) : (
                   <JerseyVisual product={product} />
                 )}
-                {previewUrl && previewUrl === product.imageUrl && (
+                {safePreviewUrl && safePreviewUrl === product.imageUrl && (
                   <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#0B0D10]/85 text-white text-[10px] font-bold">
                     Portada
                   </span>
@@ -261,6 +265,7 @@ export function AdminProductModal({
                   <input
                     id="prod-img-url"
                     type="text"
+                    maxLength={500}
                     value={product.imageUrl || ''}
                     onChange={(e) => onChange({ ...product, imageUrl: e.target.value })}
                     placeholder="/images/... o vacío para SVG"

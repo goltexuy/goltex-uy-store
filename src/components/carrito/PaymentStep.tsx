@@ -168,6 +168,9 @@ export function PaymentStep({
               <input
                 id="card-num"
                 type="text"
+                inputMode="numeric"
+                autoComplete="cc-number"
+                maxLength={19}
                 value={cardNumber}
                 onChange={(e) => onChangeCardNumber(e.target.value)}
                 placeholder="4532 8810 2940 7714"
@@ -182,6 +185,8 @@ export function PaymentStep({
               <input
                 id="card-holder"
                 type="text"
+                autoComplete="cc-name"
+                maxLength={60}
                 value={cardHolder}
                 onChange={(e) => onChangeCardHolder(e.target.value.toUpperCase())}
                 placeholder="MATIAS PRESTES"
@@ -196,6 +201,9 @@ export function PaymentStep({
               <input
                 id="card-exp"
                 type="text"
+                inputMode="numeric"
+                autoComplete="cc-exp"
+                maxLength={5}
                 value={cardExpiry}
                 onChange={(e) => onChangeCardExpiry(e.target.value)}
                 placeholder="08/29"
@@ -209,11 +217,13 @@ export function PaymentStep({
               </label>
               <input
                 id="card-cvv"
-                type="text"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
                 maxLength={4}
                 value={cardCvv}
                 onChange={(e) => onChangeCardCvv(e.target.value.replace(/\D/g, ''))}
-                placeholder="418"
+                placeholder="•••"
                 className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
               />
             </div>

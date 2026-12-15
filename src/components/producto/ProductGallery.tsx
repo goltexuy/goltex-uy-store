@@ -2,6 +2,7 @@
 // ./src/components/producto/ProductGallery.tsx
 import React, { useEffect, useState } from 'react';
 import { JerseyProduct } from '../../services/catalogService';
+import { sanitizeImageUrl } from '../../utils/security';
 import { JerseyVisual } from './JerseyVisual';
 
 interface ProductGalleryProps {
@@ -20,7 +21,11 @@ export function ProductGallery({
   customNumber,
 }: ProductGalleryProps) {
   const photos = Array.from(
-    new Set([...(product.imageUrl ? [product.imageUrl] : []), ...(product.images || [])].filter(Boolean))
+    new Set(
+      [...(product.imageUrl ? [product.imageUrl] : []), ...(product.images || [])]
+        .map((url) => sanitizeImageUrl(url))
+        .filter(Boolean)
+    )
   );
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(photos[0] ?? null);
 

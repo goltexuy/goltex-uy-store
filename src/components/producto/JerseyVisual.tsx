@@ -2,6 +2,7 @@
 // ./src/components/JerseyVisual.tsx
 import { useState } from 'react';
 import { JerseyProduct } from '../../services/catalogService';
+import { sanitizeHexColor, sanitizeImageUrl } from '../../utils/security';
 
 interface JerseyVisualProps {
   product: JerseyProduct;
@@ -19,12 +20,13 @@ export function JerseyVisual({
   showBackPreview = false,
 }: JerseyVisualProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const safeImageUrl = sanitizeImageUrl(product.imageUrl);
 
-  if (product.imageUrl && !imgFailed && !showBackPreview) {
+  if (safeImageUrl && !imgFailed && !showBackPreview) {
     return (
       <div className={`relative w-full h-full flex items-center justify-center bg-white overflow-hidden ${className}`}>
         <img
-          src={product.imageUrl}
+          src={safeImageUrl}
           alt={product.title}
           referrerPolicy="no-referrer"
           loading="lazy"
@@ -35,7 +37,10 @@ export function JerseyVisual({
     );
   }
 
-  const { primaryColor, secondaryColor, accentColor, pattern, crestLabel, stars } = product.visualSpec;
+  const primaryColor = sanitizeHexColor(product.visualSpec.primaryColor, '#24B3F0');
+  const secondaryColor = sanitizeHexColor(product.visualSpec.secondaryColor, '#FFFFFF');
+  const accentColor = sanitizeHexColor(product.visualSpec.accentColor, '#0B0D10');
+  const { pattern, crestLabel, stars } = product.visualSpec;
   const clipId = `jersey-clip-${product.id}-${showBackPreview ? 'back' : 'front'}`;
   const isLightPrimary =
     primaryColor.toUpperCase() === '#FFFFFF' ||

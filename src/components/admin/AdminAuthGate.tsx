@@ -91,6 +91,8 @@ export function AdminAuthGate({
               id="adm-email"
               type="email"
               required
+              autoComplete="email"
+              maxLength={120}
               disabled={isSetupMode}
               value={adminEmail}
               onChange={(e) => setAdminEmail(e.target.value)}
@@ -106,6 +108,8 @@ export function AdminAuthGate({
               <input
                 id="adm-pass"
                 type="password"
+                autoComplete="current-password"
+                maxLength={128}
                 value={adminPass}
                 onChange={(e) => setAdminPass(e.target.value)}
                 placeholder="Vacía si es tu primer ingreso"
@@ -126,7 +130,9 @@ export function AdminAuthGate({
                   id="adm-new-pass"
                   type="password"
                   required
+                  autoComplete="new-password"
                   minLength={6}
+                  maxLength={128}
                   value={newPass}
                   onChange={(e) => setNewPass(e.target.value)}
                   className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
@@ -140,7 +146,9 @@ export function AdminAuthGate({
                   id="adm-confirm-pass"
                   type="password"
                   required
+                  autoComplete="new-password"
                   minLength={6}
+                  maxLength={128}
                   value={confirmPass}
                   onChange={(e) => setConfirmPass(e.target.value)}
                   className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"

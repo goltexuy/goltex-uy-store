@@ -67,6 +67,8 @@ export function LoginForm({
           id="login-email"
           type="email"
           required
+          autoComplete="email"
+          maxLength={120}
           disabled={isSetupMode}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -84,6 +86,8 @@ export function LoginForm({
             <input
               id="login-password"
               type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              maxLength={128}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Ingresá tu contraseña"
@@ -114,7 +118,9 @@ export function LoginForm({
               id="setup-pass"
               type={showPassword ? 'text' : 'password'}
               required
+              autoComplete="new-password"
               minLength={6}
+              maxLength={128}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="••••••"
@@ -130,7 +136,9 @@ export function LoginForm({
               id="setup-pass2"
               type={showPassword ? 'text' : 'password'}
               required
+              autoComplete="new-password"
               minLength={6}
+              maxLength={128}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="••••••"

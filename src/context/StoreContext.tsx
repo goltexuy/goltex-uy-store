@@ -17,6 +17,7 @@ import {
   ShippingOption,
 } from '../utils/formatters';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { sanitizeTextInput } from '../utils/security';
 
 export type SortOption = 'relevancia' | 'menor-precio' | 'mayor-precio' | 'mayor-descuento';
 export type CheckoutStep = 'cart' | 'shipping' | 'payment' | 'review' | 'success';
@@ -958,7 +959,7 @@ export function StoreProvider({
         id: `usr-${Date.now()}`,
         name: payload.name.trim(),
         email: normalizedEmail,
-        password: payload.password,
+        password: '',
         role: 'user',
         phone: payload.phone.trim(),
         documentId: payload.documentId?.trim() || undefined,
@@ -1032,7 +1033,7 @@ export function StoreProvider({
 
   const submitQuestion = useCallback(
     (productId: string, questionText: string) => {
-      const trimmed = questionText.trim();
+      const trimmed = sanitizeTextInput(questionText, 500);
       if (!trimmed) return;
       const optimistic: ProductQuestion = {
         id: `q-${Date.now()}`,

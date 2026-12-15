@@ -101,6 +101,7 @@ export function ProductSpecsAndQuestions({
         <form onSubmit={handleQuestionSubmit} className="flex flex-col sm:flex-row gap-2.5 mb-6">
           <input
             type="text"
+            maxLength={500}
             value={questionInput}
             onChange={(e) => setQuestionInput(e.target.value)}
             placeholder="Escribí tu pregunta sobre talles, estampado o envío..."
