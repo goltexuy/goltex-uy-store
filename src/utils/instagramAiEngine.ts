@@ -13,7 +13,10 @@ export interface TopicBreakdown {
   avgReach: number;
   avgViews: number;
   avgProfileVisits: number;
+  totalProfileVisits: number;
   avgSaves: number;
+  savesPer1kReach: number;
+  visitsPer1kReach: number;
   avgInteractions: number;
   avgNewFollowers: number;
   responseRatePercent: number;
@@ -57,6 +60,7 @@ export interface InstagramAiReport {
     viewsPerPerson: number;
     avgReachPerPost: number;
     bestFormatForReach: string;
+    formatCaveat: string;
     bestTimeSlot: string;
     diagnosis: string;
   };
@@ -67,6 +71,7 @@ export interface InstagramAiReport {
     profileVisitRatePercent: number;
     totalInteractions: number;
     totalSaves: number;
+    savesPer1kReach: number;
     saveRatePercent: number;
     engagementRatePercent: number;
     bestTopicForResponse: string;
@@ -81,6 +86,7 @@ export interface InstagramAiReport {
     totalUnfollows: number;
     visitToFollowerRatePercent: number;
     followersFromPosts: number;
+    postsWithFollowerData: number;
     bestTopicForGrowth: string;
     diagnosis: string;
   };
@@ -95,17 +101,22 @@ export interface InstagramAiReport {
 
 function classifyTopic(text: string): string {
   const t = text.toLowerCase();
-  if (/sorteo|ganá|reyes|participás|gratis|concurso/.test(t)) return 'Sorteos y Promos';
-  if (/conjunto|musculosa|short|entrenamiento|training/.test(t)) return 'Conjuntos / Entrenamiento';
-  if (/peñarol|nacional|uruguay|celeste|defensor|danubio|decano|tricolor/.test(t))
+  if (/sorteo|ganá|reyes|participás|raffle|giveaway|concurso/.test(t)) return 'Sorteos y Promos';
+  if (/conjunto|musculosa|short|entrenamiento|training|sleeveless|tank top/.test(t))
+    return 'Conjuntos / Entrenamiento';
+  if (/peñarol|nacional|defensor|danubio|decano|tricolor|uruguayan club/.test(t))
     return 'Fútbol Uruguayo';
-  if (/retro|vintage|199|200|198|clásic|final roma|beckham|valderrama|romário|ronaldinho/.test(t))
-    return 'Camisetas Retro';
-  if (/argentina|brasil|brazil|portugal|españa|francia|alemania|norway|colombia|selección/.test(t))
+  if (
+    /national team|selección|uruguay|argentina|brasil|brazil|portugal|españa|francia|alemania|norway|colombia|celeste/.test(
+      t
+    )
+  )
     return 'Selecciones';
-  if (/real madrid|barcelona|barça|milan|liverpool|arsenal|manchester|chelsea|bayern|psg|boca|river/.test(t))
-    return 'Clubes Europeos / Internacionales';
-  return 'Catálogo General';
+  if (/retro|vintage|199\d|200\d|198\d|clásic|final roma|beckham|valderrama|romário|ronaldinho|cantona/.test(t))
+    return 'Retro - Clubes Europeos';
+  if (/real madrid|barcelona|barça|milan|liverpool|arsenal|manchester|chelsea|bayern|psg|como 1907|boca|river/.test(t))
+    return 'Clubes Europeos';
+  return 'Otros / Catálogo General';
 }
 
 function formatMediaLabel(media: string): string {
@@ -278,13 +289,16 @@ export function runInstagramInBrowserAi(
         avgReach: Math.round(t.reach / t.postsCount),
         avgViews: Math.round(t.views / t.postsCount),
         avgProfileVisits: Number((t.visits / t.postsCount).toFixed(1)),
+        totalProfileVisits: t.visits,
         avgSaves: Number((t.saves / t.postsCount).toFixed(1)),
+        savesPer1kReach: t.reach > 0 ? Number(((t.saves / t.reach) * 1000).toFixed(1)) : 0,
+        visitsPer1kReach: t.reach > 0 ? Number(((t.visits / t.reach) * 1000).toFixed(1)) : 0,
         avgInteractions: Number((t.interactions / t.postsCount).toFixed(1)),
         avgNewFollowers: Number((t.newFollowers / t.postsCount).toFixed(1)),
         responseRatePercent: Number(Math.min(100, rawResp).toFixed(2)),
       };
     })
-    .sort((a, b) => b.avgProfileVisits - a.avgProfileVisits || b.responseRatePercent - a.responseRatePercent);
+    .sort((a, b) => b.totalProfileVisits - a.totalProfileVisits || b.savesPer1kReach - a.savesPer1kReach);
 
   const byFormat: FormatBreakdown[] = Array.from(formatMap.entries())
     .map(([format, f]) => ({
@@ -305,6 +319,10 @@ export function runInstagramInBrowserAi(
       avgResponseScore: Number(((s.visits + s.interactions) / s.postsCount).toFixed(1)),
     }))
     .sort((a, b) => b.avgReach - a.avgReach);
+
+  const savesPer1kReach =
+    postsReachSum > 0 ? Number(((totalSaves / postsReachSum) * 1000).toFixed(1)) : 0;
+  const postsWithFollowerData = posts.filter((p) => p.seguidoresNuevos > 0).length;
 
   // Realistic Scores (0 - 100)
   const distScore = !hasData
@@ -341,18 +359,25 @@ export function runInstagramInBrowserAi(
         )
       );
 
-  // Prefer formats & catalog topics with >= 2 posts (exclude single-post promos/ads from catalog recommendation)
-  const reliableFormats = byFormat.filter((f) => f.postsCount >= 2);
+  // Check if there is enough format diversity to claim a winner
+  const reliableFormats = byFormat.filter((f) => f.postsCount >= 3);
   const bestFormatForReach = (reliableFormats[0] ?? byFormat[0])?.format || 'Carrusel';
+  const formatCaveat =
+    reliableFormats.length <= 1
+      ? `Muestra concentrada en ${bestFormatForReach} (${byFormat.map((f) => `${f.postsCount} ${f.format}`).join(', ')}): no alcanza para afirmar que un formato rinda más que otro.`
+      : `Comparación entre formatos con muestra suficiente (${reliableFormats.map((f) => `${f.postsCount} ${f.format}`).join(', ')}).`;
 
   const reliableSlots = byTimeSlot.filter((s) => s.slotLabel !== 'Sin hora registrada');
-  const bestTimeSlot = (reliableSlots[0] ?? byTimeSlot[0])?.slotLabel || 'Noche (18:00 - 24:00 UY)';
+  const bestTimeSlot =
+    reliableSlots.length > 0
+      ? reliableSlots[0].slotLabel
+      : 'Sin hora registrada (fijar 19:00 UY para comparar)';
 
   const organicCatalogTopics = byTopic.filter(
     (t) => t.topic !== 'Sorteos y Promos' && t.postsCount >= 2
   );
   const bestTopicForResponse =
-    (organicCatalogTopics[0] ?? byTopic[0])?.topic || 'Fútbol Uruguayo';
+    (organicCatalogTopics[0] ?? byTopic[0])?.topic || 'Conjuntos / Entrenamiento';
   const bestTopicForGrowth =
     [...(organicCatalogTopics.length > 0 ? organicCatalogTopics : byTopic)].sort(
       (a, b) => b.avgNewFollowers - a.avgNewFollowers
@@ -365,19 +390,19 @@ export function runInstagramInBrowserAi(
 
   const distDiagnosis =
     nonFollowerSharePercent >= 75
-      ? `Excelente llegada a público nuevo (${nonFollowerSharePercent}% no seguidores), aunque el alcance orgánico por post promedia ${avgReachPerPost} cuentas.`
+      ? `El alcance de cuenta (${totalReach.toLocaleString('es-UY')}) incluye Stories, pauta y posteos anteriores; no lo compares directo con el alcance de posteos nuevos (${avgReachPerPost} prom/post).`
       : avgReachPerPost > 0
         ? `Alcance promedio de ${avgReachPerPost} cuentas por post. Probá mejorar la primera foto de portada para frenar el scroll.`
         : 'Subí tus CSV de rendimiento para diagnosticar tu distribución.';
 
   const respDiagnosis =
     profileVisitRatePercent >= 5
-      ? `Muy buena intención de compra (${profileVisitRatePercent}% entra a tu perfil), liderada por "${bestTopicForResponse}".`
+      ? `Intención de compra sólida (${profileVisitRatePercent}% entra al perfil; ${savesPer1kReach} guardados por cada 1.000 de alcance). La tasa de cuenta (${engagementRatePercent}%) es distinta del Engagement FEED de Meta.`
       : `Solo ${profileVisitRatePercent}% entra a tu perfil tras ver un post. Sumá llamados claros a la acción ("Link en bio / Escribinos talle").`;
 
   const growthDiagnosis =
-    visitToFollowerRatePercent >= 10
-      ? `Buena conversión de perfil: ${visitToFollowerRatePercent}% de los visitantes te terminan siguiendo.`
+    postsWithFollowerData < posts.length
+      ? `Conversión visita → seguidor de ${visitToFollowerRatePercent}%. Solo ${postsWithFollowerData} de ${posts.length} posts traen dato de seguidores por post (el resto es "Sin dato", no cero; el crecimiento incluye Stories y pauta).`
       : `De cada 100 visitas al perfil, te siguen ${visitToFollowerRatePercent}. Reforzá tu bio, destacadas con stock y precios claros.`;
 
   const topPostsDistribution = [...posts].sort((a, b) => b.alcance - a.alcance).slice(0, 5);
@@ -394,9 +419,9 @@ export function runInstagramInBrowserAi(
     tomorrowPlan.push({
       priority: 'Alta',
       pillar: 'Respuesta',
-      title: `Publicá mañana un ${bestFormatForReach} de "${bestTopicForResponse}"`,
-      action: `Subí un ${bestFormatForReach} mostrando frente, escudo y espalda con dorsal${bestTimeSlot !== 'Sin hora registrada' ? ` en ${bestTimeSlot}` : ''}.`,
-      reason: `Entre tus publicaciones de catálogo, "${bestTopicForResponse}" promedia ${topCatalog?.avgProfileVisits ?? 0} visitas al perfil por post (${topCatalog?.postsCount ?? 0} posts analizados).`,
+      title: `Test mañana (24h): 1 posteo de "${bestTopicForResponse}" en ${bestFormatForReach} a las 19:00 UY`,
+      action: `Poné precio, talles y oferta en la primera placa y en el copy con CTA al perfil/WhatsApp. Publicá 1 solo post para poder medirlo limpio.`,
+      reason: `Es el tema de catálogo con mayor volumen de visitas al perfil (${topCatalog?.totalProfileVisits ?? 0} visitas totales en ${topCatalog?.postsCount ?? 0} posts). Esto es un test medible, no una promesa de ventas.`,
     });
 
     if (
@@ -409,30 +434,18 @@ export function runInstagramInBrowserAi(
         priority: 'Alta',
         pillar: 'Respuesta',
         title: `Ajustá el enfoque de "${weakestCatalogTopic.topic}"`,
-        action: `Tus ${weakestCatalogTopic.postsCount} posts de "${weakestCatalogTopic.topic}" promedian solo ${weakestCatalogTopic.avgProfileVisits} visitas al perfil. Probá mostrarlos puestos o con precio/talle visible en portada.`,
+        action: `Tus ${weakestCatalogTopic.postsCount} posts de "${weakestCatalogTopic.topic}" promedian solo ${weakestCatalogTopic.avgProfileVisits} visitas al perfil. Probá mostrarlos con precio/talle visible en portada.`,
         reason: `Comparado con "${topCatalog.topic}" (${topCatalog.avgProfileVisits} visitas/post), ahí estás perdiendo intención de compra.`,
       });
     }
 
-    if (visitToFollowerRatePercent < 12) {
-      tomorrowPlan.push({
-        priority: 'Media',
-        pillar: 'Crecimiento',
-        title: 'Optimizá la conversión de visitantes a seguidores',
-        action: 'Fijá 3 publicaciones arriba: 1) Catálogo/Cómo comprar, 2) Fotos reales de envíos, 3) Fútbol Uruguayo / Retro.',
-        reason: `Hoy convertís el ${visitToFollowerRatePercent}% de las visitas al perfil en seguidores; fijar prueba social sube esa tasa.`,
-      });
-    }
-
-    if (bestTopicForGrowth !== bestTopicForResponse) {
-      tomorrowPlan.push({
-        priority: 'Media',
-        pillar: 'Crecimiento',
-        title: `Alterná con "${bestTopicForGrowth}" para sumar seguidores nuevos`,
-        action: `Intercalá 2 posts semanales de ${bestTopicForGrowth} para captar audiencia nueva.`,
-        reason: `Es el tema que más seguidores nuevos promedio aporta (${[...byTopic].sort((a, b) => b.avgNewFollowers - a.avgNewFollowers)[0]?.avgNewFollowers ?? 0} por post).`,
-      });
-    }
+    tomorrowPlan.push({
+      priority: 'Media',
+      pillar: 'Crecimiento',
+      title: 'Medí a las 24 horas con la regla de los 3 pilares (no likes)',
+      action: `Compará el post de mañana solo contra posteos de igual edad usando Guardados / 1.000 alcance (meta > ${savesPer1kReach}), Visitas al perfil / 1.000 alcance y Altas de seguidores.`,
+      reason: 'Si no supera esas tasas base a las 24h, el problema es el gancho de portada, no el horario.',
+    });
   }
 
   return {
@@ -449,6 +462,7 @@ export function runInstagramInBrowserAi(
       viewsPerPerson,
       avgReachPerPost,
       bestFormatForReach,
+      formatCaveat,
       bestTimeSlot,
       diagnosis: distDiagnosis,
     },
@@ -459,6 +473,7 @@ export function runInstagramInBrowserAi(
       profileVisitRatePercent,
       totalInteractions,
       totalSaves,
+      savesPer1kReach,
       saveRatePercent,
       engagementRatePercent,
       bestTopicForResponse,
@@ -473,6 +488,7 @@ export function runInstagramInBrowserAi(
       totalUnfollows,
       visitToFollowerRatePercent,
       followersFromPosts,
+      postsWithFollowerData,
       bestTopicForGrowth,
       diagnosis: growthDiagnosis,
     },

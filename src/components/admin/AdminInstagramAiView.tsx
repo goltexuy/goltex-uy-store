@@ -614,9 +614,9 @@ export function AdminInstagramAiView() {
                     <tr>
                       <th className="px-3 py-2 font-semibold">Tema</th>
                       <th className="px-3 py-2 font-semibold">Posts</th>
-                      <th className="px-3 py-2 font-semibold">Alcance prom.</th>
                       <th className="px-3 py-2 font-semibold">Visitas perfil</th>
-                      <th className="px-3 py-2 font-semibold">Respuesta %</th>
+                      <th className="px-3 py-2 font-semibold">Saves / 1k alc.</th>
+                      <th className="px-3 py-2 font-semibold">Visitas / 1k alc.</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
@@ -624,10 +624,10 @@ export function AdminInstagramAiView() {
                       <tr key={t.topic} className="hover:bg-[#F8FAFC]">
                         <td className="px-3 py-2 font-semibold text-[#0B0D10]">{t.topic}</td>
                         <td className="px-3 py-2">{t.postsCount}</td>
-                        <td className="px-3 py-2">{t.avgReach}</td>
-                        <td className="px-3 py-2">{t.avgProfileVisits}</td>
+                        <td className="px-3 py-2 font-semibold text-[#0B0D10]">{t.totalProfileVisits}</td>
+                        <td className="px-3 py-2 font-semibold text-[#0284C7]">{t.savesPer1kReach}</td>
                         <td className="px-3 py-2 font-bold text-[#00A650]">
-                          {t.responseRatePercent}%
+                          {t.visitsPer1kReach}
                         </td>
                       </tr>
                     ))}
@@ -643,7 +643,7 @@ export function AdminInstagramAiView() {
                   Mejores Horarios y Formatos
                 </h2>
                 <p className="text-xs text-[#52606D]">
-                  Comparación de alcance promedio por franja horaria.
+                  {report.distribution.formatCaveat}
                 </p>
               </div>
               <div className="space-y-2.5">
