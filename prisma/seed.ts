@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { JerseySize, UserRole } from '@prisma/client';
 import { prisma } from '../src/lib/prisma';
-import { ALL_SIZES } from '../src/services/catalogService';
+import { ALL_SIZES, JERSEY_CATALOG } from '../src/services/catalogService';
 import { IMPORTED_PRODUCTS } from './catalog-import';
 
 const ADMIN_ACCOUNTS = [
@@ -66,6 +66,14 @@ function buildNuevasImageMap(): Map<string, string[]> {
 
 async function main() {
   const nuevasMap = buildNuevasImageMap();
+
+  const importedIds = new Set(IMPORTED_PRODUCTS.map((p) => p.id));
+  const legacyDemoIds = JERSEY_CATALOG.map((p) => p.id).filter((id) => !importedIds.has(id));
+  if (legacyDemoIds.length > 0) {
+    await prisma.product.deleteMany({
+      where: { id: { in: legacyDemoIds } },
+    });
+  }
 
   for (const admin of ADMIN_ACCOUNTS) {
     await prisma.user.upsert({
