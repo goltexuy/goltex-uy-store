@@ -1,10 +1,10 @@
 'use client';
-// ./src/components/BenefitsStrip.tsx
-import { CreditCard, Zap, ShieldCheck, Tag } from 'lucide-react';
+// ./src/components/home/BenefitsStrip.tsx
+import { Camera, CreditCard, MapPin, Tag } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 
 export function BenefitsStrip() {
-  const { setIsPaymentModalOpen, setOnlyFullShipping, setOnlyDeals, setActiveCategory } = useStore();
+  const { setIsPaymentModalOpen, setIsLocationModalOpen, setActiveCategory } = useStore();
 
   const scrollToCatalog = () => {
     document.getElementById('catalogo-camisetas')?.scrollIntoView({ behavior: 'smooth' });
@@ -12,47 +12,43 @@ export function BenefitsStrip() {
 
   const items = [
     {
-      icon: CreditCard,
-      title: 'Hasta 12 cuotas sin recargo',
-      subtitle: 'OCA, Visa, Mastercard y Mercado Pago',
-      actionLabel: 'Ver medios de pago',
-      onClick: () => setIsPaymentModalOpen(true),
-    },
-    {
-      icon: Zap,
-      title: 'Envío Full a todo Uruguay',
-      subtitle: 'Llega mañana en Montevideo y en 24-48 hs al interior',
-      actionLabel: 'Filtrar Envío Full',
+      icon: Camera,
+      title: 'Fotos y video reales',
+      subtitle: 'Ves tela, escudo y talle antes de transferir.',
+      actionLabel: 'Explorar modelos',
       onClick: () => {
         setActiveCategory('todos');
-        setOnlyDeals(false);
-        setOnlyFullShipping(true);
         scrollToCatalog();
       },
     },
     {
       icon: Tag,
-      title: 'Ofertas de la semana',
-      subtitle: 'Hasta 25% OFF en camisetas oficiales',
-      actionLabel: 'Ver descuentos',
+      title: 'Cualquier modelo',
+      subtitle: 'Stock inmediato o pedido por encargo.',
+      actionLabel: 'Ver catálogo',
       onClick: () => {
         setActiveCategory('todos');
-        setOnlyFullShipping(false);
-        setOnlyDeals(true);
         scrollToCatalog();
       },
     },
     {
-      icon: ShieldCheck,
-      title: 'Cambio de talle gratis',
-      subtitle: 'Compra Protegida por 30 días en todo el país',
-      actionLabel: 'Conocer garantía',
+      icon: MapPin,
+      title: 'Los 19 departamentos',
+      subtitle: 'DAC, Mirtrans y Correo Uruguayo con seguimiento.',
+      actionLabel: 'Consultar envíos',
+      onClick: () => setIsLocationModalOpen(true),
+    },
+    {
+      icon: CreditCard,
+      title: 'Medios de pago locales',
+      subtitle: 'Transferencia, Mercado Pago o efectivo.',
+      actionLabel: 'Ver formas de pago',
       onClick: () => setIsPaymentModalOpen(true),
     },
   ];
 
   return (
-    <section aria-label="Medios de pago y beneficios" className="max-w-[1200px] mx-auto px-4 -mt-10 relative z-20">
+    <section aria-label="Por qué comprar en GOLTEX.uy" className="max-w-[1200px] mx-auto px-4 -mt-10 relative z-20">
       <div className="bg-white rounded-[6px] shadow-[0_1px_2px_0_rgba(0,0,0,0.12)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EEEEEE]">
         {items.map((item) => {
           const Icon = item.icon;
