@@ -1,6 +1,6 @@
 'use client';
 // ./src/components/CartCheckoutView.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -79,6 +79,7 @@ export function CartCheckoutView() {
     lastOrder,
     orderHistory,
     recordCompletedOrder,
+    currentUser,
   } = useStore();
 
   // Coupon state
@@ -93,6 +94,14 @@ export function CartCheckoutView() {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [pickupBranch, setPickupBranch] = useState('Sucursal GOLTEX.uy — Av. 18 de Julio 1450');
   const [shippingError, setShippingError] = useState('');
+
+  useEffect(() => {
+    if (!currentUser) return;
+    setCustomerName((prev) => prev || currentUser.name);
+    setPhone((prev) => prev || currentUser.phone);
+    setLocality((prev) => prev || currentUser.locality);
+    setStreetAddress((prev) => prev || currentUser.streetAddress);
+  }, [currentUser]);
 
   // Step 3: Payment details
   const [paymentType, setPaymentType] = useState<PaymentType>('credito');

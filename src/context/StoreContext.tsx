@@ -20,8 +20,36 @@ import { useLocalStorage } from '../hooks/useLocalStorage';
 
 export type SortOption = 'relevancia' | 'menor-precio' | 'mayor-precio' | 'mayor-descuento';
 export type CheckoutStep = 'cart' | 'shipping' | 'payment' | 'review' | 'success';
-export type AppView = 'home' | 'pdp' | 'cart-checkout' | 'orders';
+export type AppView = 'home' | 'pdp' | 'cart-checkout' | 'orders' | 'auth' | 'account' | 'admin';
 export type TrackingStage = 0 | 1 | 2 | 3 | 4;
+export type UserRole = 'user' | 'admin';
+
+export interface StoreUser {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  role: UserRole;
+  phone: string;
+  documentId?: string;
+  department: string;
+  locality: string;
+  streetAddress: string;
+  postalCode: string;
+  createdAt: string;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  documentId?: string;
+  department: string;
+  locality: string;
+  streetAddress: string;
+  postalCode: string;
+}
 
 export interface CartItem {
   key: string;
@@ -83,6 +111,37 @@ const VALID_COUPONS: Record<string, { percent: number; label: string }> = {
   GOLTEX10: { percent: 10, label: '10% OFF cupón GOLTEX10' },
   CELESTE15: { percent: 15, label: '15% OFF cupón CELESTE15' },
 };
+
+const DEFAULT_USERS: StoreUser[] = [
+  {
+    id: 'usr-admin-goltex',
+    name: 'Matías Prestes (Admin)',
+    email: 'admin@goltex.uy',
+    password: 'admin2026',
+    role: 'admin',
+    phone: '099 884 120',
+    documentId: '4.512.890-1',
+    department: 'Montevideo',
+    locality: 'Centro',
+    streetAddress: 'Av. 18 de Julio 1450',
+    postalCode: '11100',
+    createdAt: '01/03/2026',
+  },
+  {
+    id: 'usr-cliente-demo',
+    name: 'Sofía Rodríguez',
+    email: 'cliente@goltex.uy',
+    password: 'goltex2026',
+    role: 'user',
+    phone: '098 412 330',
+    documentId: '4.918.234-5',
+    department: 'Montevideo',
+    locality: 'Pocitos',
+    streetAddress: 'Av. Brasil 2560, Apto 401',
+    postalCode: '11300',
+    createdAt: '12/05/2026',
+  },
+];
 
 export function buildTrackingEventForStage(
   stage: TrackingStage,
@@ -272,6 +331,17 @@ interface StoreContextValue {
   createDemoOrder: () => void;
   reorderFromHistory: (order: CompletedOrder) => void;
 
+  saveProduct: (product: JerseyProduct) => void;
+  deleteProduct: (productId: string) => void;
+  resetCatalogToDefault: () => void;
+
+  users: StoreUser[];
+  currentUser: StoreUser | null;
+  loginUser: (email: string, password: string) => { ok: boolean; message: string; user?: StoreUser };
+  registerUser: (payload: RegisterPayload) => { ok: boolean; message: string; user?: StoreUser };
+  logoutUser: () => void;
+  updateUserProfile: (patch: Partial<Omit<StoreUser, 'id' | 'role' | 'email' | 'password' | 'createdAt'>>) => void;
+
   toast: ToastMessage | null;
   showToast: (text: string) => void;
 }
@@ -285,6 +355,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [onlyFullShipping, setOnlyFullShipping] = useState(false);
   const [onlyDeals, setOnlyDeals] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('relevancia');
+
+  const [catalog, setCatalog] = useLocalStorage<JerseyProduct[]>('mc_uy_catalog', JERSEY_CATALOG);
+  const [users, setUsers] = useLocalStorage<StoreUser[]>('mc_uy_users', DEFAULT_USERS);
+  const [sessionEmail, setSessionEmail] = useLocalStorage<string | null>('mc_uy_session_email', null);
 
   const [department, setDepartment] = useLocalStorage<string>('mc_uy_department', 'Montevideo');
   const [postalCode, setPostalCode] = useLocalStorage<string>('mc_uy_cp', '11100');
@@ -314,9 +388,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [lastOrder, setLastOrder] = useState<CompletedOrder | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  const currentUser = useMemo(() => {
+    if (!sessionEmail) return null;
+    return users.find((u) => u.email.toLowerCase() === sessionEmail.toLowerCase()) ?? null;
+  }, [sessionEmail, users]);
+
   const activeView: AppView = useMemo(() => {
     if (pathname.startsWith('/carrito')) return 'cart-checkout';
     if (pathname.startsWith('/mis-compras')) return 'orders';
+    if (pathname.startsWith('/ingresar')) return 'auth';
+    if (pathname.startsWith('/mi-cuenta')) return 'account';
+    if (pathname.startsWith('/admin')) return 'admin';
     if (pathname.startsWith('/producto/')) return 'pdp';
     return 'home';
   }, [pathname]);
@@ -324,8 +406,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const selectedProduct = useMemo(() => {
     if (!pathname.startsWith('/producto/')) return null;
     const slug = decodeURIComponent(pathname.slice('/producto/'.length).split('/')[0] || '');
-    return JERSEY_CATALOG.find((p) => p.slug === slug) ?? null;
-  }, [pathname]);
+    return catalog.find((p) => p.slug === slug) ?? null;
+  }, [pathname, catalog]);
 
   const selectedProductId = selectedProduct?.id ?? null;
 
@@ -363,14 +445,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const openProduct = useCallback(
     (productId: string) => {
-      const product = JERSEY_CATALOG.find((p) => p.id === productId);
+      const product = catalog.find((p) => p.id === productId);
       if (!product) return;
       setIsCartOpen(false);
       setIsFavoritesOpen(false);
       markRecentlyViewed(product.id);
       router.push(`/producto/${product.slug}`);
     },
-    [markRecentlyViewed, router]
+    [catalog, markRecentlyViewed, router]
   );
 
   const closeProduct = useCallback(() => {
@@ -455,7 +537,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ];
       });
 
-      const product = JERSEY_CATALOG.find((p) => p.id === productId);
+      const product = catalog.find((p) => p.id === productId);
       showToast(
         product ? `Agregaste ${product.team} (Talle ${size}) al carrito` : 'Camiseta agregada al carrito'
       );
@@ -464,7 +546,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setIsCartOpen(true);
       }
     },
-    [setCart, showToast]
+    [catalog, setCart, showToast]
   );
 
   const updateCartQuantity = useCallback(
@@ -603,14 +685,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createDemoOrder = useCallback(() => {
-    const celeste = JERSEY_CATALOG[0];
+    const celeste = catalog[0] ?? JERSEY_CATALOG[0];
     const orderCode = generateOrderCode();
     const demoOrder = normalizeOrderTracking({
       orderCode,
-      customerName: 'Cliente GOLTEX.uy',
+      customerName: currentUser?.name || 'Cliente GOLTEX.uy',
       department,
       postalCode: postalCode || '11100',
-      address: department === 'Montevideo' ? 'Av. 18 de Julio 1450, Centro' : `Centro, ${department}`,
+      address:
+        currentUser?.streetAddress ||
+        (department === 'Montevideo' ? 'Av. 18 de Julio 1450, Centro' : `Centro, ${department}`),
       shippingTitle: 'Envío Full Flex a domicilio',
       shippingEta: department === 'Montevideo' ? 'Llega mañana' : 'Llega en 24 a 48 hs hábiles',
       shippingCost: 0,
@@ -643,15 +727,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setOrderHistory((prev) => [demoOrder, ...prev].slice(0, 12));
     setFocusedOrderCode(demoOrder.orderCode);
     showToast(`Pedido de demostración #${demoOrder.orderCode} creado`);
-  }, [department, postalCode, setOrderHistory, showToast]);
+  }, [catalog, currentUser, department, postalCode, setOrderHistory, showToast]);
 
   const reorderFromHistory = useCallback(
     (order: CompletedOrder) => {
       let addedCount = 0;
       order.items.forEach((item) => {
         const matched =
-          (item.productId && JERSEY_CATALOG.find((p) => p.id === item.productId)) ||
-          JERSEY_CATALOG.find((p) => p.title === item.title || p.team === item.team);
+          (item.productId && catalog.find((p) => p.id === item.productId)) ||
+          catalog.find((p) => p.title === item.title || p.team === item.team);
         if (matched) {
           addToCart(matched.id, item.size, item.quantity, '', '', false);
           addedCount += item.quantity;
@@ -661,7 +745,108 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         openCartPage('cart');
       }
     },
-    [addToCart, openCartPage]
+    [catalog, addToCart, openCartPage]
+  );
+
+  const saveProduct = useCallback(
+    (product: JerseyProduct) => {
+      setCatalog((prev) => {
+        const exists = prev.some((p) => p.id === product.id);
+        if (exists) {
+          return prev.map((p) => (p.id === product.id ? product : p));
+        }
+        return [product, ...prev];
+      });
+      showToast(`Guardaste "${product.team}" en el catálogo de GOLTEX.uy`);
+    },
+    [setCatalog, showToast]
+  );
+
+  const deleteProduct = useCallback(
+    (productId: string) => {
+      setCatalog((prev) => prev.filter((p) => p.id !== productId));
+      setCart((prev) => prev.filter((item) => item.productId !== productId));
+      setFavorites((prev) => prev.filter((id) => id !== productId));
+      showToast('Camiseta eliminada del catálogo');
+    },
+    [setCatalog, setCart, setFavorites, showToast]
+  );
+
+  const resetCatalogToDefault = useCallback(() => {
+    setCatalog(JERSEY_CATALOG);
+    showToast('Catálogo oficial restaurado a los productos base');
+  }, [setCatalog, showToast]);
+
+  const loginUser = useCallback(
+    (email: string, password: string) => {
+      const normalizedEmail = email.trim().toLowerCase();
+      const matched = users.find((u) => u.email.toLowerCase() === normalizedEmail);
+      if (!matched || matched.password !== password) {
+        return { ok: false, message: 'Email o contraseña incorrectos. Verificá tus datos.' };
+      }
+      setSessionEmail(matched.email);
+      if (matched.department) setDepartment(matched.department);
+      if (matched.postalCode) setPostalCode(matched.postalCode);
+      showToast(`¡Hola, ${matched.name.split(' ')[0]}! Sesión iniciada en GOLTEX.uy`);
+      return { ok: true, message: 'Sesión iniciada correctamente.', user: matched };
+    },
+    [users, setSessionEmail, setDepartment, setPostalCode, showToast]
+  );
+
+  const registerUser = useCallback(
+    (payload: RegisterPayload) => {
+      const normalizedEmail = payload.email.trim().toLowerCase();
+      if (!payload.name.trim() || !normalizedEmail || payload.password.length < 6) {
+        return {
+          ok: false,
+          message: 'Completá tu nombre, email válido y una contraseña de al menos 6 caracteres.',
+        };
+      }
+      if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+        return { ok: false, message: 'Ya existe una cuenta registrada con ese correo electrónico.' };
+      }
+
+      const newUser: StoreUser = {
+        id: `usr-${Date.now()}`,
+        name: payload.name.trim(),
+        email: normalizedEmail,
+        password: payload.password,
+        role: 'user',
+        phone: payload.phone.trim(),
+        documentId: payload.documentId?.trim() || undefined,
+        department: payload.department || 'Montevideo',
+        locality: payload.locality.trim() || 'Centro',
+        streetAddress: payload.streetAddress.trim(),
+        postalCode: payload.postalCode.trim() || '11100',
+        createdAt: new Date().toLocaleDateString('es-UY'),
+      };
+
+      setUsers((prev) => [newUser, ...prev]);
+      setSessionEmail(newUser.email);
+      setDepartment(newUser.department);
+      setPostalCode(newUser.postalCode);
+      showToast(`¡Bienvenido a GOLTEX.uy, ${newUser.name.split(' ')[0]}!`);
+      return { ok: true, message: 'Cuenta creada con éxito.', user: newUser };
+    },
+    [users, setUsers, setSessionEmail, setDepartment, setPostalCode, showToast]
+  );
+
+  const logoutUser = useCallback(() => {
+    setSessionEmail(null);
+    showToast('Cerraste sesión en GOLTEX.uy');
+  }, [setSessionEmail, showToast]);
+
+  const updateUserProfile = useCallback(
+    (patch: Partial<Omit<StoreUser, 'id' | 'role' | 'email' | 'password' | 'createdAt'>>) => {
+      if (!currentUser) return;
+      setUsers((prev) =>
+        prev.map((u) => (u.id === currentUser.id ? { ...u, ...patch } : u))
+      );
+      if (patch.department) setDepartment(patch.department);
+      if (patch.postalCode) setPostalCode(patch.postalCode);
+      showToast('Datos de tu cuenta actualizados');
+    },
+    [currentUser, setUsers, setDepartment, setPostalCode, showToast]
   );
 
   const submitQuestion = useCallback(
@@ -686,7 +871,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    const list = JERSEY_CATALOG.filter((item) => {
+    const list = catalog.filter((item) => {
       if (activeCategory !== 'todos' && item.category !== activeCategory) return false;
       if (selectedSizeFilter !== 'todos' && (item.sizesStock[selectedSizeFilter] ?? 0) <= 0) return false;
       if (onlyFullShipping && !item.isFull) return false;
@@ -714,18 +899,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     return sorted;
-  }, [searchQuery, activeCategory, selectedSizeFilter, onlyFullShipping, onlyDeals, sortBy]);
+  }, [catalog, searchQuery, activeCategory, selectedSizeFilter, onlyFullShipping, onlyDeals, sortBy]);
 
   const cartCount = useMemo(() => cart.reduce((acc, item) => acc + item.quantity, 0), [cart]);
 
   const cartSubtotal = useMemo(() => {
     return cart.reduce((sum, item) => {
-      const product = JERSEY_CATALOG.find((p) => p.id === item.productId);
+      const product = catalog.find((p) => p.id === item.productId);
       if (!product) return sum;
       const customFee = item.customName || item.customNumber ? PERSONALIZATION_FEE : 0;
       return sum + (product.price + customFee) * item.quantity;
     }, 0);
-  }, [cart]);
+  }, [cart, catalog]);
 
   const couponDiscountPercent = appliedCoupon ? VALID_COUPONS[appliedCoupon]?.percent ?? 0 : 0;
   const couponDiscountAmount = Math.round((cartSubtotal * couponDiscountPercent) / 100);
@@ -750,7 +935,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: StoreContextValue = {
-    products: JERSEY_CATALOG,
+    products: catalog,
     filteredProducts,
     searchQuery,
     setSearchQuery,
@@ -822,6 +1007,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     resetOrderTracking,
     createDemoOrder,
     reorderFromHistory,
+    saveProduct,
+    deleteProduct,
+    resetCatalogToDefault,
+    users,
+    currentUser,
+    loginUser,
+    registerUser,
+    logoutUser,
+    updateUserProfile,
     toast,
     showToast,
   };

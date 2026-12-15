@@ -1,5 +1,6 @@
 'use client';
 // ./src/components/Footer.tsx
+import Link from 'next/link';
 import { CreditCard, PackageCheck, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -96,6 +97,15 @@ export function Footer() {
           <button type="button" onClick={() => setIsPaymentModalOpen(true)} className="hover:text-[#0B0D10]">
             Medios de pago
           </button>
+          <Link href="/ingresar" className="hover:text-[#0B0D10]">
+            Ingresar / Registro
+          </Link>
+          <Link href="/mi-cuenta" className="hover:text-[#0B0D10]">
+            Mi cuenta
+          </Link>
+          <Link href="/admin" className="hover:text-[#0B0D10]">
+            Panel Admin
+          </Link>
         </div>
         <p className="text-[#64748B]">
           © 2026 GOLTEX.uy · Tienda Oficial de Indumentaria Deportiva · Montevideo, Uruguay

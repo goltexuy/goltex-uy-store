@@ -127,7 +127,7 @@ export const HERO_SLIDES: HeroBannerSlide[] = [
     subheadline: 'Uruguay, Peñarol y Nacional en stock inmediato en depósito Full Montevideo',
     ctaLabel: 'Explorar Fútbol Uruguayo',
     filterCategory: 'futbol-uruguayo',
-    imageUrl: '/images/hero_jerseys_campaign_1797284933633.jpg',
+    imageUrl: '/images/banner_futbol_uruguayo_1797294648396.jpg',
     accentColor: '#24B3F0',
   },
   {
@@ -137,7 +137,7 @@ export const HERO_SLIDES: HeroBannerSlide[] = [
     subheadline: 'Real Madrid, Barcelona, Liverpool y Manchester City con personalización de dorsal',
     ctaLabel: 'Ver Clubes Europeos',
     filterCategory: 'clubes-europeos',
-    imageUrl: '/images/hero_jerseys_campaign_1797284933633.jpg',
+    imageUrl: '/images/banner_clubes_europeos_1797294649514.jpg',
     accentColor: '#24B3F0',
   },
 ];

@@ -1,6 +1,7 @@
 'use client';
 // ./src/components/ProductDetailView.tsx
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   ArrowLeft,
   Heart,
@@ -12,6 +13,7 @@ import {
   Award,
   Check,
   Send,
+  ShoppingBag,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
@@ -32,10 +34,11 @@ import { JerseyVisual } from './JerseyVisual';
 import { ProductCard } from './ProductCard';
 
 interface ProductDetailViewProps {
-  product: JerseyProduct;
+  slug: string;
+  initialProduct?: JerseyProduct | null;
 }
 
-export function ProductDetailView({ product: selectedProduct }: ProductDetailViewProps) {
+export function ProductDetailView({ slug, initialProduct = null }: ProductDetailViewProps) {
   const {
     products,
     closeProduct,
@@ -52,7 +55,10 @@ export function ProductDetailView({ product: selectedProduct }: ProductDetailVie
     setActiveCategory,
   } = useStore();
 
+  const selectedProduct = products.find((p) => p.slug === slug) ?? initialProduct;
+
   const [selectedSize, setSelectedSize] = useState<JerseySize>(() => {
+    if (!selectedProduct) return 'L';
     return ALL_SIZES.find((s) => (selectedProduct.sizesStock[s] ?? 0) > 0) ?? 'L';
   });
   const [quantity, setQuantity] = useState(1);
@@ -64,6 +70,7 @@ export function ProductDetailView({ product: selectedProduct }: ProductDetailVie
   const [sizeError, setSizeError] = useState('');
 
   useEffect(() => {
+    if (!selectedProduct) return;
     const firstAvailable = ALL_SIZES.find((s) => (selectedProduct.sizesStock[s] ?? 0) > 0) ?? 'L';
     setSelectedSize(firstAvailable);
     setQuantity(1);
@@ -73,7 +80,30 @@ export function ProductDetailView({ product: selectedProduct }: ProductDetailVie
     setCustomNumber('');
     setSizeError('');
     markRecentlyViewed(selectedProduct.id);
-  }, [selectedProduct.id, selectedProduct.sizesStock, markRecentlyViewed]);
+  }, [selectedProduct?.id, markRecentlyViewed]);
+
+  if (!selectedProduct) {
+    return (
+      <main className="max-w-[720px] mx-auto px-4 py-16">
+        <div className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.12)] px-6 py-12 text-center space-y-4">
+          <div className="w-14 h-14 rounded-full bg-[#E0F4FD] text-[#0284C7] flex items-center justify-center mx-auto">
+            <ShoppingBag className="w-7 h-7" />
+          </div>
+          <h1 className="text-xl font-bold text-[#0B0D10]">Camiseta no encontrada</h1>
+          <p className="text-sm text-[#52606D] max-w-md mx-auto">
+            Este producto fue eliminado o el enlace ya no se encuentra disponible en GOLTEX.uy.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm font-semibold transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Volver al catálogo
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   const isFav = favorites.includes(selectedProduct.id);
   const discount = calculateDiscountPercent(selectedProduct.price, selectedProduct.originalPrice);

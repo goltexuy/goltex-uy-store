@@ -1,6 +1,5 @@
 // ./src/app/producto/[slug]/page.tsx
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { JERSEY_CATALOG } from '../../../services/catalogService';
 import { ProductDetailView } from '../../../components/ProductDetailView';
 import { formatUYU } from '../../../utils/formatters';
@@ -17,11 +16,13 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = JERSEY_CATALOG.find((p) => p.slug === slug);
+  const decodedSlug = decodeURIComponent(slug);
+  const product = JERSEY_CATALOG.find((p) => p.slug === decodedSlug);
 
   if (!product) {
     return {
-      title: 'Camiseta no encontrada',
+      title: 'Camiseta oficial GOLTEX.uy',
+      description: 'Descubrí camisetas oficiales con cuotas sin recargo y Envío Full a todo Uruguay.',
     };
   }
 
@@ -38,11 +39,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = JERSEY_CATALOG.find((p) => p.slug === slug);
+  const decodedSlug = decodeURIComponent(slug);
+  const initialProduct = JERSEY_CATALOG.find((p) => p.slug === decodedSlug) ?? null;
 
-  if (!product) {
-    notFound();
-  }
-
-  return <ProductDetailView product={product} />;
+  return <ProductDetailView slug={decodedSlug} initialProduct={initialProduct} />;
 }

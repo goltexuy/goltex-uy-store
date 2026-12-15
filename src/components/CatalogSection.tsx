@@ -9,6 +9,7 @@ import {
   JerseySize,
 } from '../services/catalogService';
 import { ProductCard } from './ProductCard';
+import { PromoDualBanners, PromoWideBanner } from './PromoBanners';
 
 export function CatalogSection() {
   const {
@@ -82,6 +83,14 @@ export function CatalogSection() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Horizontal Promotional Banners — Mercado Libre Uruguay style */}
+      {!hasActiveFilters && (
+        <div className="space-y-4">
+          <PromoWideBanner />
+          <PromoDualBanners />
+        </div>
       )}
 
       {/* Main Interactive Catalog with Filters */}

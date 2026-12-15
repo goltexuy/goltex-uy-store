@@ -1,7 +1,8 @@
 'use client';
 // ./src/components/Header.tsx
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, MapPin, ShoppingCart, Heart, Zap, X, Package } from 'lucide-react';
+import Link from 'next/link';
+import { Search, MapPin, ShoppingCart, Heart, Zap, X, Package, User, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { CATEGORY_LABELS, JerseyCategory } from '../services/catalogService';
 import { formatUYU } from '../utils/formatters';
@@ -28,8 +29,8 @@ export function Header() {
     openOrdersPage,
     setIsFavoritesOpen,
     setIsLocationModalOpen,
-    setIsPaymentModalOpen,
     resetFilters,
+    currentUser,
   } = useStore();
 
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -276,7 +277,57 @@ export function Header() {
           </nav>
 
           {/* Right User Utilities */}
-          <div className="flex items-center gap-4 md:gap-5 shrink-0">
+          <div className="flex items-center gap-3 md:gap-4 shrink-0">
+            {currentUser ? (
+              <>
+                <Link
+                  href="/mi-cuenta"
+                  className={`flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+                    activeView === 'account'
+                      ? 'border-[#0B0D10] text-[#0B0D10] font-bold'
+                      : 'border-transparent text-[#0B0D10]/90 hover:text-black font-semibold'
+                  }`}
+                >
+                  <User className="w-4 h-4" />
+                  <span className="max-w-[110px] truncate">{currentUser.name.split(' ')[0]}</span>
+                </Link>
+
+                {currentUser.role === 'admin' && (
+                  <Link
+                    href="/admin"
+                    className={`flex items-center gap-1 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+                      activeView === 'admin'
+                        ? 'border-[#0B0D10] text-[#0B0D10] font-bold'
+                        : 'border-transparent text-[#0B0D10]/90 hover:text-black font-semibold'
+                    }`}
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Admin</span>
+                  </Link>
+                )}
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/ingresar?modo=registro"
+                  className="hidden sm:inline-block whitespace-nowrap shrink-0 py-1 text-[#0B0D10]/90 hover:text-black font-medium transition-colors"
+                >
+                  Creá tu cuenta
+                </Link>
+                <Link
+                  href="/ingresar"
+                  className={`flex items-center gap-1 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+                    activeView === 'auth'
+                      ? 'border-[#0B0D10] text-[#0B0D10] font-bold'
+                      : 'border-transparent text-[#0B0D10]/90 hover:text-black font-semibold'
+                  }`}
+                >
+                  <User className="w-4 h-4 sm:hidden" />
+                  <span>Ingresá</span>
+                </Link>
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => openOrdersPage()}
@@ -287,7 +338,7 @@ export function Header() {
               }`}
             >
               <Package className="w-4 h-4" />
-              <span>Mis compras</span>
+              <span className="hidden md:inline">Mis compras</span>
               {orderHistory.length > 0 && (
                 <span className="text-xs font-bold tabular-nums">({orderHistory.length})</span>
               )}
@@ -295,19 +346,12 @@ export function Header() {
 
             <button
               type="button"
-              onClick={() => setIsPaymentModalOpen(true)}
-              className="hidden xl:inline-block text-[#0B0D10]/90 hover:text-black font-medium whitespace-nowrap shrink-0"
-            >
-              Cuotas
-            </button>
-
-            <button
-              type="button"
               onClick={() => setIsFavoritesOpen(true)}
               className="flex items-center gap-1.5 text-[#0B0D10]/90 hover:text-black font-medium whitespace-nowrap shrink-0"
+              aria-label="Favoritos"
             >
               <Heart className="w-4 h-4" />
-              <span className="hidden sm:inline">Favoritos</span>
+              <span className="hidden xl:inline">Favoritos</span>
               {favorites.length > 0 && (
                 <span className="text-xs font-bold tabular-nums">({favorites.length})</span>
               )}
