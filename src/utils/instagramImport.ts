@@ -489,3 +489,149 @@ export function parseInstagramCsvFiles(
     summaryNote: noteParts.join(' · ').slice(0, 290),
   };
 }
+
+export interface InstagramPostInput {
+  postId: string;
+  publishedAt: string;
+  tipoPost: string;
+  tipoMedia: string;
+  link: string;
+  captionSummary: string;
+  likes: number;
+  comentarios: number;
+  alcance: number;
+  vistas: number;
+  impresiones: number;
+  interacciones: number;
+  seguidoresNuevos: number;
+  guardados: number;
+  compartidos: number;
+  visitasPerfil: number;
+  engagementRate: number;
+}
+
+export interface InstagramDailyInput {
+  fecha: string;
+  accountsReached: number;
+  views: number;
+  viewers: number;
+  profileVisits: number;
+  contentInteractions: number;
+  follows: number;
+  unfollows: number;
+  activeFollowers: number;
+}
+
+export interface InstagramAccountSnapshotInput {
+  periodLabel: string;
+  followers: number;
+  reach: number;
+  nonFollowerReach: number;
+  views: number;
+  profileVisits: number;
+  interactions: number;
+  engagementRate: string;
+}
+
+export interface InstagramDetailedDataset {
+  posts: InstagramPostInput[];
+  daily: InstagramDailyInput[];
+  accountSnapshot: InstagramAccountSnapshotInput | null;
+  detectedSources: string[];
+}
+
+export function extractInstagramDetailedData(
+  files: { name: string; content: string }[]
+): InstagramDetailedDataset {
+  const posts: InstagramPostInput[] = [];
+  const daily: InstagramDailyInput[] = [];
+  let accountSnapshot: InstagramAccountSnapshotInput | null = null;
+  const detectedSources: string[] = [];
+
+  for (const file of files) {
+    const records = parseCsvRows(file.content);
+    if (records.length === 0) continue;
+    const keys = Object.keys(records[0]);
+
+    if (keys.includes('clave_metrica') && keys.includes('valor_actual')) {
+      detectedSources.push('Rendimiento cuenta');
+      const snap: InstagramAccountSnapshotInput = {
+        periodLabel: '',
+        followers: 0,
+        reach: 0,
+        nonFollowerReach: 0,
+        views: 0,
+        profileVisits: 0,
+        interactions: 0,
+        engagementRate: '',
+      };
+      for (const r of records) {
+        if (!snap.periodLabel && r.periodo) {
+          const match = /\(([^)]+)\)/.exec(r.periodo);
+          snap.periodLabel = match ? match[1] : r.periodo;
+        }
+        if (r.clave_metrica === 'instagram_account_follows_count') snap.followers = toInt(r.valor_actual);
+        if (r.clave_metrica === 'instagram_account_impressions_unique_count') snap.reach = toInt(r.valor_actual);
+        if (r.clave_metrica === 'reach_by_follow_type_non_followers') snap.nonFollowerReach = toInt(r.valor_actual);
+        if (r.clave_metrica === 'instagram_organic_account_content_views_count') snap.views = toInt(r.valor_actual);
+        if (r.clave_metrica === 'instagram_account_profile_visits_count') snap.profileVisits = toInt(r.valor_actual);
+        if (r.clave_metrica === 'ig_total_account_interactions_count') snap.interactions = toInt(r.valor_actual);
+        if (r.clave_metrica === 'ig_account_engagement_rate' && r.valor_actual) {
+          snap.engagementRate = r.valor_actual;
+        }
+      }
+      if (!snap.periodLabel) snap.periodLabel = 'Últimos 28 días';
+      accountSnapshot = snap;
+      continue;
+    }
+
+    if (keys.includes('accounts_reached') && keys.includes('content_interactions')) {
+      detectedSources.push(`Rendimiento diario (${records.length} días)`);
+      for (const r of records) {
+        if (!r.fecha) continue;
+        daily.push({
+          fecha: r.fecha,
+          accountsReached: toInt(r.accounts_reached),
+          views: toInt(r.views),
+          viewers: toInt(r.viewers),
+          profileVisits: toInt(r.profile_visits),
+          contentInteractions: toInt(r.content_interactions),
+          follows: toInt(r.follows),
+          unfollows: toInt(r.unfollows),
+          activeFollowers: toInt(r.active_followers),
+        });
+      }
+      continue;
+    }
+
+    if (keys.includes('alcance_impresiones_unicas') && keys.includes('interacciones_totales')) {
+      detectedSources.push(`Publicaciones (${records.length})`);
+      for (const r of records) {
+        const postId = (r.post_id || r.link || `${r.fecha}-${posts.length}`).trim();
+        const rawText = (r.caption_completo || r.descripcion_contenido || '').trim();
+        const eng = Number(r.tasa_engagement || 0);
+        posts.push({
+          postId,
+          publishedAt: r.fecha || new Date().toISOString(),
+          tipoPost: r.tipo_post || 'post',
+          tipoMedia: r.tipo_media || 'CAROUSEL',
+          link: r.link || '',
+          captionSummary: rawText.slice(0, 600),
+          likes: toInt(r.likes),
+          comentarios: toInt(r.comentarios),
+          alcance: toInt(r.alcance_impresiones_unicas),
+          vistas: toInt(r.visualizaciones_contenido),
+          impresiones: toInt(r.impresiones_totales),
+          interacciones: toInt(r.interacciones_totales),
+          seguidoresNuevos: toInt(r.seguidores_nuevos_por_post),
+          guardados: toInt(r.guardados),
+          compartidos: toInt(r.compartidos),
+          visitasPerfil: toInt(r.vistas_perfil_desde_impresiones),
+          engagementRate: Number.isFinite(eng) ? eng : 0,
+        });
+      }
+    }
+  }
+
+  return { posts, daily, accountSnapshot, detectedSources };
+}

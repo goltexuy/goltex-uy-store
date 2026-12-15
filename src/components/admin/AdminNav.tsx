@@ -3,12 +3,13 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart3, Package, ReceiptText } from 'lucide-react';
+import { BarChart3, Package, ReceiptText, Sparkles } from 'lucide-react';
 
 const ADMIN_TABS = [
   { href: '/admin', label: 'Catálogo y Stock', icon: Package },
   { href: '/admin/ventas', label: 'Ventas y Compradores', icon: ReceiptText },
   { href: '/admin/dashboard', label: 'Dashboard del Dueño', icon: BarChart3 },
+  { href: '/admin/instagram-ai', label: 'Análisis IA Instagram', icon: Sparkles },
 ];
 
 export function AdminNav() {

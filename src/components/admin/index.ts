@@ -8,3 +8,4 @@ export { AdminSalesView } from './AdminSalesView';
 export { AdminSaleModal } from './AdminSaleModal';
 export { AdminDashboardView } from './AdminDashboardView';
 export { SocialMetricModal } from './SocialMetricModal';
+export { AdminInstagramAiView } from './AdminInstagramAiView';
