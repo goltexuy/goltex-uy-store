@@ -1,6 +1,6 @@
 // ./src/app/api/admin/instagram-ai/route.ts
 import { NextResponse } from 'next/server';
-import { requireAdminUser } from '../../../../lib/auth';
+import { withAdminRoute } from '../../../../lib/adminRoute';
 import { prisma } from '../../../../lib/prisma';
 import {
   InstagramAccountSnapshotInput,
@@ -9,10 +9,8 @@ import {
 } from '../../../../utils/instagramImport';
 import { sanitizeImageUrl, sanitizeTextInput } from '../../../../utils/security';
 
-export async function GET() {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
+export const GET = withAdminRoute(
+  async () => {
 
     const [posts, daily, latestSnapshot] = await Promise.all([
       prisma.instagramPostStat.findMany({
@@ -74,18 +72,12 @@ export async function GET() {
           }
         : null,
     });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'No pudimos cargar los datos de Instagram para el análisis IA.' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { errorMessage: 'No pudimos cargar los datos de Instagram para el análisis IA.' }
+);
 
-export async function POST(req: Request) {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
+export const POST = withAdminRoute(
+  async (req: Request) => {
 
     const body = (await req.json()) as {
       posts?: InstagramPostInput[];
@@ -215,10 +207,6 @@ export async function POST(req: Request) {
       savedDaily: daily.length,
       savedSnapshot: Boolean(snap),
     });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'No pudimos guardar los datos de Instagram en Postgres.' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { errorMessage: 'No pudimos guardar los datos de Instagram en Postgres.' }
+);

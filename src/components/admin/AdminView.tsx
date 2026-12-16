@@ -1,15 +1,13 @@
 'use client';
 // ./src/components/admin/AdminView.tsx
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, Loader2, Plus, RotateCcw, Search, ShieldCheck } from 'lucide-react';
+import { Loader2, Plus, RotateCcw, Search, ShieldCheck } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ALL_SIZES, CATEGORY_LABELS, JerseyCategory, JerseyProduct } from '../../services/catalogService';
-import { AdminAuthGate } from './AdminAuthGate';
 import { AdminStatsBar } from './AdminStatsBar';
 import { AdminProductTable } from './AdminProductTable';
 import { AdminProductModal, slugify } from './AdminProductModal';
-import { AdminNav } from './AdminNav';
+import { AdminPageShell } from './AdminPageShell';
 
 function createEmptyDraft(): JerseyProduct {
   return {
@@ -60,9 +58,6 @@ export function AdminView() {
   const {
     products: contextProducts,
     currentUser,
-    loginUser,
-    authenticateWithServer,
-    setupInitialPassword,
     saveProduct,
     deleteProduct,
     resetCatalogToDefault,
@@ -124,19 +119,6 @@ export function AdminView() {
       return true;
     });
   }, [activeProducts, searchTerm, categoryFilter]);
-
-  if (!isAdmin) {
-    return (
-      <AdminAuthGate
-        currentUser={currentUser}
-        onLogin={authenticateWithServer}
-        onSetupPassword={setupInitialPassword}
-        onDemoAdminLogin={async () => {
-          await authenticateWithServer('admin@goltex.uy', 'admin2026');
-        }}
-      />
-    );
-  }
 
   const openCreateModal = () => {
     setIsCreatingNew(true);
@@ -264,28 +246,17 @@ export function AdminView() {
   };
 
   return (
-    <main className="max-w-[1200px] mx-auto px-4 py-6 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0284C7] hover:underline mb-1"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Ver tienda en vivo
-          </Link>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-[24px] font-bold text-[#0B0D10] leading-tight">
-              Panel Admin · Gestión de Productos
-            </h1>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#00A650]">
-              <ShieldCheck className="w-4 h-4" />
-              {currentUser.name}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
+    <AdminPageShell
+      title="Panel Admin · Gestión de Productos"
+      backLabel="Ver tienda en vivo"
+      titleBadge={
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#00A650]">
+          <ShieldCheck className="w-4 h-4" />
+          {currentUser?.name}
+        </span>
+      }
+      actions={
+        <>
           {confirmReset ? (
             <div className="inline-flex items-center gap-2 bg-white border border-[#CBD5E1] rounded-[6px] px-3 py-1.5 text-xs">
               <span className="font-medium text-[#0B0D10]">¿Restaurar catálogo base?</span>
@@ -326,11 +297,9 @@ export function AdminView() {
             <Plus className="w-4 h-4" />
             Agregar nueva camiseta
           </button>
-        </div>
-      </div>
-
-      <AdminNav />
-
+        </>
+      }
+    >
       <AdminStatsBar {...stats} />
 
       <div className="bg-white rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.12)] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -393,6 +362,6 @@ export function AdminView() {
           }}
         />
       )}
-    </main>
+    </AdminPageShell>
   );
 }

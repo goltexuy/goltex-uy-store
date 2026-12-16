@@ -3,18 +3,21 @@
 import React, { useState } from 'react';
 import { Minus, Plus, Tag, Trash2, Truck, Zap } from 'lucide-react';
 import {
-  ALL_SIZES,
   JerseySize,
   PERSONALIZATION_FEE,
   URUGUAY_DEPARTMENTS,
 } from '../../services/catalogService';
 import {
+  formatPersonalizationLabel,
   formatUYU,
   FREE_SHIPPING_THRESHOLD,
+  getAvailableSizes,
+  sanitizeDigits,
   ShippingMethodId,
   ShippingOption,
 } from '../../utils/formatters';
 import { JerseyVisual } from '../producto/JerseyVisual';
+import { ShippingMethodSelector } from './ShippingMethodSelector';
 import { DetailedCartItem } from './types';
 
 interface CartItemsStepProps {
@@ -91,7 +94,8 @@ export function CartItemsStep({
 
         <div className="divide-y divide-[#E2E8F0]">
           {items.map((item) => {
-            const availableSizes = ALL_SIZES.filter((s) => (item.product.sizesStock[s] ?? 0) > 0);
+            const availableSizes = getAvailableSizes(item.product);
+            const customLabel = formatPersonalizationLabel(item.customName, item.customNumber);
             return (
               <div key={item.key} className="p-5 flex flex-col sm:flex-row gap-4">
                 <button
@@ -140,10 +144,9 @@ export function CartItemsStep({
                       </select>
                     </label>
 
-                    {(item.customName || item.customNumber) && (
+                    {customLabel && (
                       <span className="text-[#0284C7] font-medium">
-                        Dorsal estampado: {item.customName || ''} #{item.customNumber || ''} (+
-                        {formatUYU(PERSONALIZATION_FEE)})
+                        Dorsal estampado: {customLabel} (+{formatUYU(PERSONALIZATION_FEE)})
                       </span>
                     )}
                   </div>
@@ -261,63 +264,21 @@ export function CartItemsStep({
               type="text"
               maxLength={5}
               value={postalCode}
-              onChange={(e) => onChangePostalCode(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => onChangePostalCode(sanitizeDigits(e.target.value))}
               placeholder="Ej: 11100"
               className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] text-sm tabular-nums text-[#0B0D10] focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
             />
           </div>
         </div>
 
-        <div className="space-y-2.5">
-          {shippingOptions.map((opt) => {
-            const isSelected = shippingMethod === opt.id;
-            return (
-              <label
-                key={opt.id}
-                className={`flex items-start justify-between gap-3 p-3.5 rounded-[6px] border cursor-pointer transition-colors ${
-                  isSelected ? 'border-[#0284C7] bg-[#F0F9FF]' : 'border-[#E2E8F0] hover:bg-[#F8FAFC]'
-                }`}
-              >
-                <span className="flex items-start gap-3">
-                  <input
-                    type="radio"
-                    name="cartShippingMethod"
-                    checked={isSelected}
-                    onChange={() => onSelectShippingMethod(opt.id)}
-                    className="mt-1 accent-[#0284C7]"
-                  />
-                  <span>
-                    <span className="flex items-center gap-1.5 text-sm font-semibold text-[#0B0D10]">
-                      <span>{opt.title}</span>
-                      {opt.isFull && (
-                        <span className="inline-flex items-center text-xs font-extrabold italic text-[#00A650]">
-                          <Zap className="w-3 h-3 fill-[#00A650]" />
-                          FULL
-                        </span>
-                      )}
-                    </span>
-                    <span className="block text-xs text-[#52606D] mt-0.5">{opt.subtitle}</span>
-                    <span className="block text-xs font-semibold text-[#00A650] mt-1">{opt.eta}</span>
-                  </span>
-                </span>
-                <span className="text-right shrink-0 tabular-nums">
-                  {opt.cost === 0 ? (
-                    <>
-                      <span className="block text-sm font-bold text-[#00A650]">Gratis</span>
-                      {opt.baseCost > 0 && (
-                        <span className="block text-[11px] text-[#94A3B8] line-through">
-                          {formatUYU(opt.baseCost)}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-sm font-semibold text-[#0B0D10]">{formatUYU(opt.cost)}</span>
-                  )}
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        <ShippingMethodSelector
+          shippingOptions={shippingOptions}
+          selectedMethod={shippingMethod}
+          radioName="cartShippingMethod"
+          onSelect={onSelectShippingMethod}
+          showBaseCostStrike
+          variant="compact"
+        />
       </section>
 
       {/* Promo Coupon Card */}

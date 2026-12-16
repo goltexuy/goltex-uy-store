@@ -1,9 +1,7 @@
 'use client';
 // ./src/components/admin/AdminDashboardView.tsx
 import React, { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
-  ArrowLeft,
   Award,
   DollarSign,
   Lightbulb,
@@ -19,8 +17,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { formatUYU } from '../../utils/formatters';
-import { AdminAuthGate } from './AdminAuthGate';
-import { AdminNav } from './AdminNav';
+import { AdminPageShell } from './AdminPageShell';
 import { SocialMetricModal } from './SocialMetricModal';
 
 interface DashboardData {
@@ -77,9 +74,6 @@ interface DashboardData {
 export function AdminDashboardView() {
   const {
     currentUser,
-    loginUser,
-    authenticateWithServer,
-    setupInitialPassword,
     showToast,
   } = useStore();
 
@@ -130,41 +124,15 @@ export function AdminDashboardView() {
     }
   };
 
-  if (!isAdmin) {
-    return (
-      <AdminAuthGate
-        currentUser={currentUser}
-        onLogin={authenticateWithServer}
-        onSetupPassword={setupInitialPassword}
-        onDemoAdminLogin={() => loginUser('admin@goltex.uy', 'admin2026')}
-      />
-    );
-  }
-
   const maxChannelRev = data?.byChannel[0]?.revenue || 1;
   const maxDeptRev = data?.byDepartment[0]?.revenue || 1;
 
   return (
-    <main className="max-w-[1200px] mx-auto px-4 py-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0284C7] hover:underline mb-1"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Volver a la tienda pública
-          </Link>
-          <h1 className="text-2xl font-bold text-[#0B0D10]">
-            Dashboard del Dueño · Resumen del Negocio
-          </h1>
-          <p className="text-xs text-[#52606D] mt-0.5">
-            Toda la información de ventas, costos, ganancias y redes sociales explicada de forma simple.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
+    <AdminPageShell
+      title="Dashboard del Dueño · Resumen del Negocio"
+      subtitle="Toda la información de ventas, costos, ganancias y redes sociales explicada de forma simple."
+      actions={
+        <>
           <button
             type="button"
             onClick={fetchDashboard}
@@ -181,10 +149,9 @@ export function AdminDashboardView() {
             <Plus className="w-4 h-4" />
             Cargar datos de redes sociales
           </button>
-        </div>
-      </div>
-
-      <AdminNav />
+        </>
+      }
+    >
 
       {isLoading && !data ? (
         <div className="bg-white rounded-[8px] p-12 text-center text-sm text-[#52606D] flex items-center justify-center gap-2">
@@ -552,6 +519,6 @@ export function AdminDashboardView() {
           }}
         />
       )}
-    </main>
+    </AdminPageShell>
   );
 }

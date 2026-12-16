@@ -1,7 +1,7 @@
 // ./src/app/api/admin/sales/route.ts
 import { NextResponse } from 'next/server';
 import { JerseySize as PrismaSize } from '@prisma/client';
-import { requireAdminUser } from '../../../../lib/auth';
+import { withAdminRoute } from '../../../../lib/adminRoute';
 import { prisma } from '../../../../lib/prisma';
 import { sanitizeTextInput } from '../../../../utils/security';
 
@@ -36,11 +36,8 @@ interface CreateSaleInput {
   items: CreateSaleItemInput[];
 }
 
-export async function GET() {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
-
+export const GET = withAdminRoute(
+  async () => {
     const sales = await prisma.adminSale.findMany({
       include: { items: true },
       orderBy: [{ saleDate: 'desc' }, { createdAt: 'desc' }],
@@ -48,18 +45,15 @@ export async function GET() {
     });
 
     return NextResponse.json({ ok: true, sales });
-  } catch {
-    return NextResponse.json(
-      { ok: false, sales: [], message: 'No pudimos cargar las ventas registradas.' },
-      { status: 500 }
-    );
+  },
+  {
+    errorMessage: 'No pudimos cargar las ventas registradas.',
+    errorPayload: { sales: [] },
   }
-}
+);
 
-export async function POST(req: Request) {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
+export const POST = withAdminRoute(
+  async (req: Request) => {
 
     const body = (await req.json()) as CreateSaleInput;
     const buyerName = sanitizeTextInput(body.buyerName || '', 120);
@@ -167,10 +161,6 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ ok: true, sale: created });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'No pudimos registrar la venta en la base de datos.' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { errorMessage: 'No pudimos registrar la venta en la base de datos.' }
+);

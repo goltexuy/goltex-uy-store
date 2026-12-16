@@ -1,7 +1,7 @@
 // ./src/app/api/admin/products/route.ts
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
-import { requireAdminUser } from '../../../../lib/auth';
+import { withAdminRoute } from '../../../../lib/adminRoute';
 import { prisma } from '../../../../lib/prisma';
 import {
   getCatalogProducts,
@@ -12,24 +12,18 @@ import {
   toPrismaVersion,
 } from '../../../../lib/products';
 import { ALL_SIZES, JerseyProduct } from '../../../../services/catalogService';
-import { verifySameOrigin } from '../../../../lib/rateLimit';
 import { sanitizeImageUrl, sanitizeTextInput } from '../../../../utils/security';
 
-export async function GET() {
-  const authError = await requireAdminUser();
-  if (authError) return authError;
+export const GET = withAdminRoute(
+  async () => {
+    const products = await getCatalogProducts();
+    return NextResponse.json({ ok: true, products });
+  },
+  { errorMessage: 'No pudimos cargar el catálogo de productos.' }
+);
 
-  const products = await getCatalogProducts();
-  return NextResponse.json({ ok: true, products });
-}
-
-export async function POST(req: Request) {
-  try {
-    const originErr = verifySameOrigin(req);
-    if (originErr) return originErr;
-
-    const authError = await requireAdminUser();
-    if (authError) return authError;
+export const POST = withAdminRoute(
+  async (req: Request) => {
 
     const body = (await req.json()) as JerseyProduct;
 
@@ -161,10 +155,6 @@ export async function POST(req: Request) {
       ok: true,
       product: mapProductToDto(hydrated as unknown as ProductWithRelations),
     });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'No pudimos guardar el producto en Prisma Postgres.' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { errorMessage: 'No pudimos guardar el producto en Prisma Postgres.' }
+);

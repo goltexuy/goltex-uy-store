@@ -1,9 +1,10 @@
 'use client';
 // ./src/components/carrito/ShippingStep.tsx
 import React from 'react';
-import { MapPin, Store, Zap } from 'lucide-react';
+import { MapPin, Store } from 'lucide-react';
 import { URUGUAY_DEPARTMENTS } from '../../services/catalogService';
-import { formatUYU, ShippingMethodId, ShippingOption } from '../../utils/formatters';
+import { sanitizeDigits, ShippingMethodId, ShippingOption } from '../../utils/formatters';
+import { ShippingMethodSelector } from './ShippingMethodSelector';
 
 interface ShippingStepProps {
   shippingOptions: ShippingOption[];
@@ -59,51 +60,13 @@ export function ShippingStep({
       <section className="bg-white rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.12)] p-6 space-y-4">
         <h1 className="text-xl font-semibold text-[#0B0D10]">Elegí la forma de entrega</h1>
 
-        <div className="space-y-3">
-          {shippingOptions.map((opt) => {
-            const isSelected = shippingMethod === opt.id;
-            return (
-              <label
-                key={opt.id}
-                className={`flex items-start justify-between gap-3 p-4 rounded-[6px] border cursor-pointer transition-colors ${
-                  isSelected
-                    ? 'border-[#0284C7] bg-[#F0F9FF] ring-1 ring-[#0284C7]'
-                    : 'border-[#E2E8F0] hover:bg-[#F8FAFC]'
-                }`}
-              >
-                <span className="flex items-start gap-3">
-                  <input
-                    type="radio"
-                    name="checkoutShippingMethod"
-                    checked={isSelected}
-                    onChange={() => onSelectShippingMethod(opt.id)}
-                    className="mt-1 accent-[#0284C7]"
-                  />
-                  <span>
-                    <span className="flex items-center gap-1.5 text-sm font-semibold text-[#0B0D10]">
-                      <span>{opt.title}</span>
-                      {opt.isFull && (
-                        <span className="inline-flex items-center text-xs font-extrabold italic text-[#00A650]">
-                          <Zap className="w-3 h-3 fill-[#00A650]" />
-                          FULL
-                        </span>
-                      )}
-                    </span>
-                    <span className="block text-xs text-[#52606D] mt-0.5">{opt.subtitle}</span>
-                    <span className="block text-xs font-semibold text-[#00A650] mt-1">{opt.eta}</span>
-                  </span>
-                </span>
-                <span className="text-sm font-bold tabular-nums shrink-0">
-                  {opt.cost === 0 ? (
-                    <span className="text-[#00A650]">Gratis</span>
-                  ) : (
-                    <span className="text-[#0B0D10]">{formatUYU(opt.cost)}</span>
-                  )}
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        <ShippingMethodSelector
+          shippingOptions={shippingOptions}
+          selectedMethod={shippingMethod}
+          radioName="checkoutShippingMethod"
+          onSelect={onSelectShippingMethod}
+          variant="comfortable"
+        />
       </section>
 
       <section className="bg-white rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.12)] p-6 space-y-4">
@@ -201,7 +164,7 @@ export function ShippingStep({
                   type="text"
                   maxLength={5}
                   value={postalCode}
-                  onChange={(e) => onChangePostalCode(e.target.value.replace(/\D/g, ''))}
+                  onChange={(e) => onChangePostalCode(sanitizeDigits(e.target.value))}
                   placeholder="11100"
                   className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
                 />

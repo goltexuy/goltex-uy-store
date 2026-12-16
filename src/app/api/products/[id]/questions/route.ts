@@ -2,6 +2,10 @@
 import { NextResponse } from 'next/server';
 import { getSessionUserId } from '../../../../../lib/auth';
 import { prisma } from '../../../../../lib/prisma';
+import {
+  DEFAULT_PRODUCT_QUESTION_ANSWER,
+  mapProductQuestionToDto,
+} from '../../../../../lib/products';
 import { checkRateLimit, verifySameOrigin } from '../../../../../lib/rateLimit';
 import { sanitizeTextInput } from '../../../../../utils/security';
 
@@ -16,10 +20,26 @@ export async function POST(
     const rateErr = checkRateLimit(req, 'products:questions', 10, 60_000);
     if (rateErr) return rateErr;
 
-    const { id: productId } = await context.params;
-    const body = (await req.json()) as { question?: string };
-    const clean = sanitizeTextInput(body.question || '', 500);
+    const { id: rawProductId } = await context.params;
+    const productId = sanitizeTextInput(rawProductId || '', 64);
+    if (!productId) {
+      return NextResponse.json(
+        { ok: false, message: 'Identificador de producto inválido.' },
+        { status: 400 }
+      );
+    }
 
+    let body: { question?: unknown };
+    try {
+      body = (await req.json()) as { question?: unknown };
+    } catch {
+      return NextResponse.json(
+        { ok: false, message: 'Formato de solicitud inválido.' },
+        { status: 400 }
+      );
+    }
+
+    const clean = sanitizeTextInput(typeof body.question === 'string' ? body.question : '', 500);
     if (!clean) {
       return NextResponse.json(
         { ok: false, message: 'Escribí una pregunta válida (máximo 500 caracteres).' },
@@ -27,10 +47,14 @@ export async function POST(
       );
     }
 
-    const product = await prisma.product.findUnique({
-      where: { id: productId },
-      select: { id: true },
-    });
+    const [product, userId] = await Promise.all([
+      prisma.product.findUnique({
+        where: { id: productId },
+        select: { id: true },
+      }),
+      getSessionUserId(),
+    ]);
+
     if (!product) {
       return NextResponse.json(
         { ok: false, message: 'Producto no encontrado.' },
@@ -38,30 +62,22 @@ export async function POST(
       );
     }
 
-    const userId = await getSessionUserId();
-    const answer =
-      '¡Hola! Gracias por tu consulta. Confirmamos stock, medidas reales y fotos por WhatsApp o Instagram @goltex.uy.';
-
     const created = await prisma.productQuestion.create({
       data: {
         productId,
         userId: userId ?? null,
         question: clean,
-        answer,
+        answer: DEFAULT_PRODUCT_QUESTION_ANSWER,
         answeredAt: new Date(),
       },
     });
 
     return NextResponse.json({
       ok: true,
-      question: {
-        id: created.id,
-        question: created.question,
-        answer: created.answer || answer,
-        date: created.createdAt.toLocaleDateString('es-UY'),
-      },
+      question: mapProductQuestionToDto(created),
     });
-  } catch {
+  } catch (err) {
+    console.error('[GOLTEX /api/products/questions] Error guardando pregunta:', err);
     return NextResponse.json(
       { ok: false, message: 'No pudimos guardar la pregunta.' },
       { status: 500 }

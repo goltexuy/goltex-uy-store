@@ -4,9 +4,11 @@ import { useEffect } from 'react';
 import { X, Trash2, Plus, Minus, ShoppingBag, Zap, Truck } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
-import { PERSONALIZATION_FEE, URUGUAY_DEPARTMENTS } from '../../services/catalogService';
+import { URUGUAY_DEPARTMENTS } from '../../services/catalogService';
 import {
+  buildDetailedCartItems,
   calculateInstallment,
+  formatPersonalizationLabel,
   formatUYU,
   FREE_SHIPPING_THRESHOLD,
 } from '../../utils/formatters';
@@ -43,14 +45,7 @@ export function CartDrawer() {
     };
   }, [isCartOpen, setIsCartOpen]);
 
-  const detailedItems = cart
-    .map((item) => {
-      const product = products.find((p) => p.id === item.productId);
-      if (!product) return null;
-      const customFee = item.customName || item.customNumber ? PERSONALIZATION_FEE : 0;
-      return { ...item, product, unitPrice: product.price + customFee };
-    })
-    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const detailedItems = buildDetailedCartItems(cart, products);
 
   const missingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
 
@@ -173,15 +168,18 @@ export function CartDrawer() {
                     >
                       {item.product.title}
                     </button>
-                    <p className="text-xs text-[#52606D] mt-1">
-                      Talle: <strong className="text-[#0B0D10]">{item.size}</strong>
-                      {(item.customName || item.customNumber) && (
-                        <span>
-                          {' '}
-                          · Dorsal: {item.customName || ''} #{item.customNumber || ''}
-                        </span>
-                      )}
-                    </p>
+                    {(() => {
+                      const customLabel = formatPersonalizationLabel(
+                        item.customName,
+                        item.customNumber
+                      );
+                      return (
+                        <p className="text-xs text-[#52606D] mt-1">
+                          Talle: <strong className="text-[#0B0D10]">{item.size}</strong>
+                          {customLabel && <span> · Dorsal: {customLabel}</span>}
+                        </p>
+                      );
+                    })()}
 
                     <div className="mt-2.5 flex items-center justify-between gap-2">
                       <div className="inline-flex items-center border border-[#CBD5E1] rounded-[4px]">

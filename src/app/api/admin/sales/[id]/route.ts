@@ -1,18 +1,11 @@
 // ./src/app/api/admin/sales/[id]/route.ts
 import { NextResponse } from 'next/server';
-import { requireAdminUser } from '../../../../../lib/auth';
+import { withAdminParamsRoute } from '../../../../../lib/adminRoute';
 import { prisma } from '../../../../../lib/prisma';
 import { sanitizeTextInput } from '../../../../../utils/security';
 
-export async function PATCH(
-  req: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
-
-    const { id } = await context.params;
+export const PATCH = withAdminParamsRoute<{ id: string }>(
+  async (req, { id }) => {
     const body = (await req.json()) as {
       status?: string;
       buyerInstagram?: string;
@@ -40,29 +33,14 @@ export async function PATCH(
     });
 
     return NextResponse.json({ ok: true, sale: updated });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'No pudimos actualizar la venta.' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { errorMessage: 'No pudimos actualizar la venta.' }
+);
 
-export async function DELETE(
-  _req: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
-
-    const { id } = await context.params;
+export const DELETE = withAdminParamsRoute<{ id: string }>(
+  async (_req, { id }) => {
     await prisma.adminSale.delete({ where: { id } });
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'No pudimos eliminar la venta.' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { errorMessage: 'No pudimos eliminar la venta.' }
+);

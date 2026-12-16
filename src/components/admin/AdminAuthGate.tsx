@@ -3,28 +3,38 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { KeyRound, Loader2, Lock } from 'lucide-react';
-import { StoreUser } from '../../context/StoreContext';
+import { StoreUser, useStore } from '../../context/StoreContext';
 
 interface AdminAuthGateProps {
-  currentUser: StoreUser | null;
-  onLogin: (
+  currentUser?: StoreUser | null;
+  onLogin?: (
     email: string,
     password: string
   ) => Promise<{ ok: boolean; message: string; requiresPasswordSetup?: boolean; user?: StoreUser }>;
-  onSetupPassword: (
+  onSetupPassword?: (
     email: string,
     newPassword: string,
     confirmPassword: string
   ) => Promise<{ ok: boolean; message: string; user?: StoreUser }>;
-  onDemoAdminLogin: () => void;
+  onDemoAdminLogin?: () => void | Promise<unknown>;
 }
 
 export function AdminAuthGate({
-  currentUser,
-  onLogin,
-  onSetupPassword,
-  onDemoAdminLogin,
-}: AdminAuthGateProps) {
+  currentUser: currentUserProp,
+  onLogin: onLoginProp,
+  onSetupPassword: onSetupPasswordProp,
+  onDemoAdminLogin: onDemoAdminLoginProp,
+}: AdminAuthGateProps = {}) {
+  const store = useStore();
+  const currentUser = currentUserProp !== undefined ? currentUserProp : store.currentUser;
+  const onLogin = onLoginProp ?? store.authenticateWithServer;
+  const onSetupPassword = onSetupPasswordProp ?? store.setupInitialPassword;
+  const onDemoAdminLogin =
+    onDemoAdminLoginProp ??
+    (async () => {
+      await store.authenticateWithServer('admin@goltex.uy', 'admin2026');
+    });
+
   const [adminEmail, setAdminEmail] = useState('profematiasprestes@gmail.com');
   const [adminPass, setAdminPass] = useState('');
   const [isSetupMode, setIsSetupMode] = useState(false);

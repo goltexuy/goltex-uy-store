@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, LogOut, MapPin, Save, ShieldCheck, User } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { URUGUAY_DEPARTMENTS } from '../../services/catalogService';
+import { sanitizeDigits } from '../../utils/formatters';
 import { AccountActivityCards } from './AccountActivityCards';
 
 export function AccountView() {
@@ -223,7 +224,7 @@ export function AccountView() {
               type="text"
               maxLength={5}
               value={postalCode}
-              onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setPostalCode(sanitizeDigits(e.target.value))}
               className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
             />
           </div>

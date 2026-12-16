@@ -2,7 +2,7 @@
 // ./src/components/carrito/PaymentStep.tsx
 import React from 'react';
 import { CreditCard, Lock, Store, Wallet } from 'lucide-react';
-import { calculateInstallment, formatUYU } from '../../utils/formatters';
+import { calculateInstallment, formatUYU, sanitizeDigits } from '../../utils/formatters';
 import { PaymentType } from './types';
 
 interface PaymentStepProps {
@@ -222,7 +222,7 @@ export function PaymentStep({
                 autoComplete="off"
                 maxLength={4}
                 value={cardCvv}
-                onChange={(e) => onChangeCardCvv(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => onChangeCardCvv(sanitizeDigits(e.target.value))}
                 placeholder="•••"
                 className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
               />

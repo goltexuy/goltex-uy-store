@@ -1,4 +1,10 @@
 // ./src/utils/formatters.ts
+import {
+  ALL_SIZES,
+  JerseyProduct,
+  JerseySize,
+  PERSONALIZATION_FEE,
+} from '../services/catalogService';
 
 export type ShippingMethodId = 'domicilio-express' | 'domicilio-estandar' | 'retiro-sucursal';
 
@@ -21,8 +27,7 @@ export function formatUYU(amount: number): string {
 
 export function calculateInstallment(price: number, installments: number): string {
   if (installments <= 1) return formatUYU(price);
-  const perMonth = Math.round(price / installments);
-  return `$U ${perMonth.toLocaleString('es-UY')}`;
+  return formatUYU(price / installments);
 }
 
 export function calculateDiscountPercent(price: number, originalPrice?: number): number {
@@ -130,12 +135,86 @@ export function detectCardBrand(cardNumber: string): 'OCA' | 'Visa' | 'Mastercar
   return 'Tarjeta';
 }
 
+export function sanitizeDigits(value: string, maxLength?: number): string {
+  const digits = value.replace(/\D/g, '');
+  return typeof maxLength === 'number' ? digits.slice(0, maxLength) : digits;
+}
+
 export function formatCardNumber(value: string): string {
-  const digits = value.replace(/\D/g, '').slice(0, 16);
+  const digits = sanitizeDigits(value, 16);
   return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 
 export function generateOrderCode(): string {
   const num = Math.floor(100000 + Math.random() * 900000);
   return `UY-${num}`;
+}
+
+export function hasPersonalization(customName?: string, customNumber?: string): boolean {
+  return Boolean(customName || customNumber);
+}
+
+export function formatPersonalizationLabel(
+  customName?: string,
+  customNumber?: string
+): string | undefined {
+  if (!hasPersonalization(customName, customNumber)) return undefined;
+  return `${customName || ''} #${customNumber || ''}`.trim();
+}
+
+export function calculateCartItemUnitPrice(
+  basePrice: number,
+  customName?: string,
+  customNumber?: string
+): number {
+  return basePrice + (hasPersonalization(customName, customNumber) ? PERSONALIZATION_FEE : 0);
+}
+
+export function buildDetailedCartItems<
+  T extends { productId: string; customName?: string; customNumber?: string }
+>(cart: T[], products: JerseyProduct[]): (T & { product: JerseyProduct; unitPrice: number })[] {
+  return cart
+    .map((item) => {
+      const product = products.find((p) => p.id === item.productId);
+      if (!product) return null;
+      return {
+        ...item,
+        product,
+        unitPrice: calculateCartItemUnitPrice(product.price, item.customName, item.customNumber),
+      };
+    })
+    .filter((x): x is T & { product: JerseyProduct; unitPrice: number } => Boolean(x));
+}
+
+export function getAvailableSizes(product: JerseyProduct): JerseySize[] {
+  return ALL_SIZES.filter((size) => (product.sizesStock[size] ?? 0) > 0);
+}
+
+export function getFirstAvailableSize(product?: JerseyProduct): JerseySize {
+  if (!product) return 'L';
+  return getAvailableSizes(product)[0] ?? 'L';
+}
+
+export function resolveShippingAddress(params: {
+  shippingMethod: ShippingMethodId;
+  department: string;
+  pickupBranch: string;
+  streetAddress: string;
+  locality: string;
+}): string {
+  const { shippingMethod, department, pickupBranch, streetAddress, locality } = params;
+  if (shippingMethod === 'retiro-sucursal') {
+    return department === 'Montevideo'
+      ? pickupBranch
+      : `Punto Pickit / Agencia DAC — ${department}`;
+  }
+  return `${streetAddress.trim()}, ${locality.trim()}`;
+}
+
+export function formatFullAddress(
+  address: string,
+  department: string,
+  postalCode?: string
+): string {
+  return `${address}, ${department}${postalCode ? ` (CP ${postalCode})` : ''}`;
 }

@@ -2,7 +2,14 @@
 // ./src/components/carrito/ReviewStep.tsx
 import React from 'react';
 import { CreditCard, Truck } from 'lucide-react';
-import { formatUYU, ShippingMethodId, ShippingOption } from '../../utils/formatters';
+import {
+  formatFullAddress,
+  formatPersonalizationLabel,
+  formatUYU,
+  resolveShippingAddress,
+  ShippingMethodId,
+  ShippingOption,
+} from '../../utils/formatters';
 import { JerseyVisual } from '../producto/JerseyVisual';
 import { DetailedCartItem } from './types';
 
@@ -51,12 +58,14 @@ export function ReviewStep({
               <p className="font-semibold text-[#0B0D10]">{selectedShippingOption.title}</p>
               <p className="text-xs text-[#52606D]">
                 {shippingMethod === 'retiro-sucursal'
-                  ? department === 'Montevideo'
-                    ? pickupBranch
-                    : `Punto Pickit / Agencia DAC — ${department}`
-                  : `${streetAddress}, ${locality}, ${department}${
-                      postalCode ? ` (CP ${postalCode})` : ''
-                    }`}
+                  ? resolveShippingAddress({
+                      shippingMethod,
+                      department,
+                      pickupBranch,
+                      streetAddress,
+                      locality,
+                    })
+                  : formatFullAddress(`${streetAddress}, ${locality}`, department, postalCode)}
               </p>
               <p className="text-xs text-[#52606D]">
                 Recibe: {customerName} · Tel: {phone}
@@ -109,8 +118,13 @@ export function ReviewStep({
                   <p className="text-sm font-medium text-[#0B0D10] truncate">{item.product.title}</p>
                   <p className="text-xs text-[#52606D]">
                     Talle {item.size} · Cantidad: {item.quantity}
-                    {(item.customName || item.customNumber) &&
-                      ` · Dorsal ${item.customName || ''} #${item.customNumber || ''}`}
+                    {(() => {
+                      const customLabel = formatPersonalizationLabel(
+                        item.customName,
+                        item.customNumber
+                      );
+                      return customLabel ? ` · Dorsal ${customLabel}` : '';
+                    })()}
                   </p>
                 </div>
                 <span className="text-sm font-semibold text-[#0B0D10] tabular-nums shrink-0">

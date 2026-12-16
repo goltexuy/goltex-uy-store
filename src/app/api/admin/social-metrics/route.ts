@@ -1,6 +1,6 @@
 // ./src/app/api/admin/social-metrics/route.ts
 import { NextResponse } from 'next/server';
-import { requireAdminUser } from '../../../../lib/auth';
+import { withAdminRoute } from '../../../../lib/adminRoute';
 import { prisma } from '../../../../lib/prisma';
 import { sanitizeTextInput } from '../../../../utils/security';
 
@@ -16,29 +16,23 @@ interface SocialMetricInput {
   notes?: string;
 }
 
-export async function GET() {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
-
+export const GET = withAdminRoute(
+  async () => {
     const metrics = await prisma.socialMetric.findMany({
       orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
       take: 100,
     });
 
     return NextResponse.json({ ok: true, metrics });
-  } catch {
-    return NextResponse.json(
-      { ok: false, metrics: [], message: 'No pudimos cargar las métricas de redes sociales.' },
-      { status: 500 }
-    );
+  },
+  {
+    errorMessage: 'No pudimos cargar las métricas de redes sociales.',
+    errorPayload: { metrics: [] },
   }
-}
+);
 
-export async function POST(req: Request) {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
+export const POST = withAdminRoute(
+  async (req: Request) => {
 
     const body = (await req.json()) as SocialMetricInput;
     const platform = sanitizeTextInput(body.platform || '', 40);
@@ -69,10 +63,6 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ ok: true, metric: created });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'No pudimos guardar el registro de redes sociales.' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { errorMessage: 'No pudimos guardar el registro de redes sociales.' }
+);

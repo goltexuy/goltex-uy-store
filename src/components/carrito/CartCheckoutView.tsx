@@ -2,14 +2,19 @@
 // ./src/components/carrito/CartCheckoutView.tsx
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
-import { CompletedOrder, useStore } from '../../context/StoreContext';
-import { ALL_SIZES, PERSONALIZATION_FEE } from '../../services/catalogService';
+import { CheckoutStep, CompletedOrder, useStore } from '../../context/StoreContext';
 import {
+  buildDetailedCartItems,
   calculateInstallment,
   detectCardBrand,
   formatCardNumber,
+  formatPersonalizationLabel,
   FREE_SHIPPING_THRESHOLD,
   generateOrderCode,
+  getAvailableSizes,
+  getFirstAvailableSize,
+  resolveShippingAddress,
+  sanitizeDigits,
 } from '../../utils/formatters';
 import { PaymentType, STEP_ITEMS } from './types';
 import { OrderSuccessView } from './OrderSuccessView';
@@ -82,14 +87,7 @@ export function CartCheckoutView() {
   const [paymentError, setPaymentError] = useState('');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
-  const detailedItems = cart
-    .map((item) => {
-      const product = products.find((p) => p.id === item.productId);
-      if (!product) return null;
-      const customFee = item.customName || item.customNumber ? PERSONALIZATION_FEE : 0;
-      return { ...item, product, unitPrice: product.price + customFee };
-    })
-    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const detailedItems = buildDetailedCartItems(cart, products);
 
   const discountedSubtotal = Math.max(0, cartSubtotal - couponDiscountAmount);
   const missingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - discountedSubtotal);
@@ -102,7 +100,12 @@ export function CartCheckoutView() {
     checkoutStep === 'success' ? 4 : STEP_ITEMS.findIndex((s) => s.id === checkoutStep);
 
   const cardBrand = detectCardBrand(cardNumber);
-  const lastFourDigits = cardNumber.replace(/\D/g, '').slice(-4) || '4242';
+  const lastFourDigits = sanitizeDigits(cardNumber).slice(-4) || '4242';
+
+  const goToStep = (step: CheckoutStep) => {
+    setCheckoutStep(step);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const getPaymentSummaryText = (): string => {
     if (paymentType === 'credito') {
@@ -122,8 +125,7 @@ export function CartCheckoutView() {
 
   const handleContinueFromCart = () => {
     if (detailedItems.length === 0) return;
-    setCheckoutStep('shipping');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    goToStep('shipping');
   };
 
   const handleContinueFromShipping = (e?: React.FormEvent) => {
@@ -137,22 +139,20 @@ export function CartCheckoutView() {
       return;
     }
     setShippingError('');
-    setCheckoutStep('payment');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    goToStep('payment');
   };
 
   const handleContinueFromPayment = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (paymentType === 'credito' || paymentType === 'debito') {
-      const rawDigits = cardNumber.replace(/\D/g, '');
+      const rawDigits = sanitizeDigits(cardNumber);
       if (rawDigits.length < 13 || !cardHolder.trim() || cardExpiry.trim().length < 4 || cardCvv.trim().length < 3) {
         setPaymentError('Completá los datos de tu tarjeta (o usá "Cargar datos de prueba" para simular).');
         return;
       }
     }
     setPaymentError('');
-    setCheckoutStep('review');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    goToStep('review');
   };
 
   const handleConfirmPurchase = () => {
@@ -160,12 +160,13 @@ export function CartCheckoutView() {
     setIsProcessingPayment(true);
 
     window.setTimeout(() => {
-      const resolvedAddress =
-        shippingMethod === 'retiro-sucursal'
-          ? department === 'Montevideo'
-            ? pickupBranch
-            : `Punto Pickit / Agencia DAC — ${department}`
-          : `${streetAddress.trim()}, ${locality.trim()}`;
+      const resolvedAddress = resolveShippingAddress({
+        shippingMethod,
+        department,
+        pickupBranch,
+        streetAddress,
+        locality,
+      });
 
       const order: CompletedOrder = {
         orderCode: generateOrderCode(),
@@ -191,10 +192,7 @@ export function CartCheckoutView() {
           size: item.size,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          customLabel:
-            item.customName || item.customNumber
-              ? `${item.customName || ''} #${item.customNumber || ''}`.trim()
-              : undefined,
+          customLabel: formatPersonalizationLabel(item.customName, item.customNumber),
         })),
         createdAt: new Date().toLocaleString('es-UY', {
           day: '2-digit',
@@ -207,8 +205,7 @@ export function CartCheckoutView() {
       recordCompletedOrder(order);
       clearCart();
       setIsProcessingPayment(false);
-      setCheckoutStep('success');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      goToStep('success');
     }, 850);
   };
 
@@ -276,20 +273,14 @@ export function CartCheckoutView() {
       ) : detailedItems.length === 0 ? (
         <EmptyCartView
           suggestedProducts={products
-            .filter(
-              (p) =>
-                p.price > 0 && ALL_SIZES.some((s) => (p.sizesStock[s] ?? 0) > 0)
-            )
+            .filter((p) => p.price > 0 && getAvailableSizes(p).length > 0)
             .slice(0, 3)}
           orderHistory={orderHistory}
           onGoHome={goHome}
           onOpenProduct={openProduct}
           onQuickAdd={(id) => {
             const prod = products.find((p) => p.id === id);
-            const firstAvailable = prod
-              ? ALL_SIZES.find((s) => (prod.sizesStock[s] ?? 0) > 0) ?? 'L'
-              : 'L';
-            addToCart(id, firstAvailable, 1, '', '', false);
+            addToCart(id, getFirstAvailableSize(prod), 1, '', '', false);
           }}
           onOpenOrders={(code) => openOrdersPage(code)}
         />
@@ -373,7 +364,7 @@ export function CartCheckoutView() {
                 onChangeCardNumber={(raw) => setCardNumber(formatCardNumber(raw))}
                 onChangeCardHolder={setCardHolder}
                 onChangeCardExpiry={(val) => {
-                  const digits = val.replace(/\D/g, '').slice(0, 4);
+                  const digits = sanitizeDigits(val, 4);
                   setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
                 }}
                 onChangeCardCvv={setCardCvv}

@@ -32,6 +32,17 @@ export function OrdersView() {
     [orderHistory]
   );
 
+  const { inTransitCount, deliveredCount } = useMemo(() => {
+    let delivered = 0;
+    for (const ord of normalizedOrders) {
+      if (ord.trackingStage >= 4) delivered += 1;
+    }
+    return {
+      inTransitCount: normalizedOrders.length - delivered,
+      deliveredCount: delivered,
+    };
+  }, [normalizedOrders]);
+
   const filteredOrders = useMemo(() => {
     const q = orderSearch.trim().toLowerCase();
     return normalizedOrders.filter((ord) => {
@@ -162,14 +173,8 @@ export function OrdersView() {
               {(
                 [
                   { id: 'todas', label: `Todas (${normalizedOrders.length})` },
-                  {
-                    id: 'en-camino',
-                    label: `En camino (${normalizedOrders.filter((o) => o.trackingStage < 4).length})`,
-                  },
-                  {
-                    id: 'entregadas',
-                    label: `Entregadas (${normalizedOrders.filter((o) => o.trackingStage >= 4).length})`,
-                  },
+                  { id: 'en-camino', label: `En camino (${inTransitCount})` },
+                  { id: 'entregadas', label: `Entregadas (${deliveredCount})` },
                 ] as { id: OrderFilter; label: string }[]
               ).map((tab) => (
                 <button

@@ -1,7 +1,7 @@
 // ./src/app/api/admin/dashboard/route.ts
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
-import { requireAdminUser } from '../../../../lib/auth';
+import { withAdminRoute } from '../../../../lib/adminRoute';
 import { prisma } from '../../../../lib/prisma';
 
 type AdminSaleWithItems = Prisma.AdminSaleGetPayload<{ include: { items: true } }>;
@@ -10,10 +10,8 @@ type OrderWithItems = Prisma.OrderGetPayload<{
 }>;
 type ProductWithSizes = Prisma.ProductGetPayload<{ include: { sizes: true } }>;
 
-export async function GET() {
-  try {
-    const authError = await requireAdminUser();
-    if (authError) return authError;
+export const GET = withAdminRoute(
+  async () => {
 
     const [rawAdminSales, rawWebOrders, rawProducts, socialMetrics] = await Promise.all([
       prisma.adminSale.findMany({
@@ -297,10 +295,6 @@ export async function GET() {
       socialMetrics,
       insights,
     });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'No pudimos generar el dashboard del dueño.' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { errorMessage: 'No pudimos generar el dashboard del dueño.' }
+);

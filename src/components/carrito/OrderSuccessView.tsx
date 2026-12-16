@@ -3,7 +3,7 @@
 import React from 'react';
 import { Check, CheckCircle2, Package, Truck, Zap } from 'lucide-react';
 import { CompletedOrder } from '../../context/StoreContext';
-import { formatUYU } from '../../utils/formatters';
+import { formatFullAddress, formatUYU } from '../../utils/formatters';
 
 interface OrderSuccessViewProps {
   order: CompletedOrder;
@@ -67,8 +67,7 @@ export function OrderSuccessView({ order, onTrackOrder, onGoHome }: OrderSuccess
             </p>
             <p className="font-semibold text-[#0B0D10]">{order.shippingTitle}</p>
             <p className="text-[#52606D]">
-              {order.address}, {order.department}
-              {order.postalCode ? ` (CP ${order.postalCode})` : ''}
+              {formatFullAddress(order.address, order.department, order.postalCode)}
             </p>
             <p className="text-xs font-semibold text-[#00A650]">{order.shippingEta}</p>
           </div>

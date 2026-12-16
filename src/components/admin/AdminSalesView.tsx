@@ -1,9 +1,7 @@
 'use client';
 // ./src/components/admin/AdminSalesView.tsx
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
-  ArrowLeft,
   Instagram,
   Loader2,
   MapPin,
@@ -15,8 +13,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { formatUYU } from '../../utils/formatters';
-import { AdminAuthGate } from './AdminAuthGate';
-import { AdminNav } from './AdminNav';
+import { AdminPageShell } from './AdminPageShell';
 import { AdminSaleModal, SALE_STATUSES, SALES_CHANNELS } from './AdminSaleModal';
 
 export interface AdminSaleItemDto {
@@ -60,9 +57,6 @@ export function AdminSalesView() {
   const {
     products,
     currentUser,
-    loginUser,
-    authenticateWithServer,
-    setupInitialPassword,
     showToast,
   } = useStore();
 
@@ -148,48 +142,22 @@ export function AdminSalesView() {
     return { count: active.length, revenue, cost, profit };
   }, [sales]);
 
-  if (!isAdmin) {
-    return (
-      <AdminAuthGate
-        currentUser={currentUser}
-        onLogin={authenticateWithServer}
-        onSetupPassword={setupInitialPassword}
-        onDemoAdminLogin={() => loginUser('admin@goltex.uy', 'admin2026')}
-      />
-    );
-  }
-
   return (
-    <main className="max-w-[1200px] mx-auto px-4 py-6 space-y-5">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0284C7] hover:underline mb-1"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Volver a la tienda pública
-          </Link>
-          <h1 className="text-2xl font-bold text-[#0B0D10]">
-            Registro de Ventas y Compradores
-          </h1>
-          <p className="text-xs text-[#52606D] mt-0.5">
-            Cargá ventas por Instagram, WhatsApp, TikTok o presencial con datos del comprador y ganancia real.
-          </p>
-        </div>
-
+    <AdminPageShell
+      title="Registro de Ventas y Compradores"
+      subtitle="Cargá ventas por Instagram, WhatsApp, TikTok o presencial con datos del comprador y ganancia real."
+      compactSpacing
+      actions={
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors self-start md:self-auto"
+          className="px-4 py-2.5 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors"
         >
           <Plus className="w-4 h-4" />
           Registrar nueva venta
         </button>
-      </div>
-
-      <AdminNav />
+      }
+    >
 
       {/* KPI Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -444,6 +412,6 @@ export function AdminSalesView() {
           }}
         />
       )}
-    </main>
+    </AdminPageShell>
   );
 }

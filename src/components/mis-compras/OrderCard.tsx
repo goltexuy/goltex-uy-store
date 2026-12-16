@@ -3,11 +3,11 @@
 import React from 'react';
 import { ShoppingBag, Zap } from 'lucide-react';
 import { normalizeOrderTracking, TrackingStage } from '../../context/StoreContext';
-
-export type NormalizedOrder = ReturnType<typeof normalizeOrderTracking>;
 import { JerseyProduct } from '../../services/catalogService';
 import { formatUYU } from '../../utils/formatters';
 import { JerseyVisual } from '../producto/JerseyVisual';
+
+export type NormalizedOrder = ReturnType<typeof normalizeOrderTracking>;
 
 export const STAGE_LABELS: { stage: TrackingStage; shortLabel: string; badge: string }[] = [
   { stage: 0, shortLabel: 'Confirmado', badge: 'Pago aprobado' },

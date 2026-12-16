@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { NormalizedOrder, STAGE_LABELS } from './OrderCard';
 import { JerseyProduct } from '../../services/catalogService';
-import { formatUYU } from '../../utils/formatters';
+import { formatFullAddress, formatUYU } from '../../utils/formatters';
 import { JerseyVisual } from '../producto/JerseyVisual';
 
 interface OrderTrackingPanelProps {
@@ -222,8 +222,7 @@ export function OrderTrackingPanel({
             <p className="font-semibold text-[#0B0D10]">Datos de entrega</p>
             <p className="text-[#334155]">{order.customerName}</p>
             <p className="text-[#52606D]">
-              {order.address}, {order.department}
-              {order.postalCode ? ` (CP ${order.postalCode})` : ''}
+              {formatFullAddress(order.address, order.department, order.postalCode)}
             </p>
             <p className="text-[#00A650] font-semibold">
               {order.shippingCost === 0 ? 'Envío gratis' : `Costo de envío: ${formatUYU(order.shippingCost)}`}

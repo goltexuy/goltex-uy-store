@@ -4,6 +4,7 @@ export { AdminStatsBar } from './AdminStatsBar';
 export { AdminProductTable } from './AdminProductTable';
 export { AdminProductModal } from './AdminProductModal';
 export { AdminNav } from './AdminNav';
+export { AdminPageShell } from './AdminPageShell';
 export { AdminSalesView } from './AdminSalesView';
 export { AdminSaleModal } from './AdminSaleModal';
 export { AdminDashboardView } from './AdminDashboardView';
