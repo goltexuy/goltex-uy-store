@@ -12,6 +12,8 @@ import {
   toPrismaVersion,
 } from '../../../../lib/products';
 import { ALL_SIZES, JerseyProduct } from '../../../../services/catalogService';
+import { verifySameOrigin } from '../../../../lib/rateLimit';
+import { sanitizeImageUrl, sanitizeTextInput } from '../../../../utils/security';
 
 export async function GET() {
   const authError = await requireAdminUser();
@@ -23,14 +25,24 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
     const authError = await requireAdminUser();
     if (authError) return authError;
 
     const body = (await req.json()) as JerseyProduct;
 
-    if (!body.title?.trim() || !body.team?.trim() || !body.slug?.trim()) {
+    const cleanTitle = sanitizeTextInput(body.title || '', 180);
+    const cleanTeam = sanitizeTextInput(body.team || '', 80);
+    const cleanSlug = sanitizeTextInput(body.slug || '', 120)
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+
+    if (!cleanTitle || !cleanTeam || !cleanSlug) {
       return NextResponse.json(
-        { ok: false, message: 'Faltan título, equipo o slug del producto.' },
+        { ok: false, message: 'Faltan título, equipo o slug válido del producto.' },
         { status: 400 }
       );
     }
@@ -42,25 +54,30 @@ export async function POST(req: Request) {
       );
     }
 
+    const safeCover = sanitizeImageUrl(body.imageUrl);
     const galleryUrls = Array.from(
-      new Set([...(body.images || []), ...(body.imageUrl ? [body.imageUrl] : [])].filter(Boolean))
+      new Set(
+        [...(body.images || []), ...(safeCover ? [safeCover] : [])]
+          .map((u) => sanitizeImageUrl(u))
+          .filter(Boolean)
+      )
     );
-    const coverUrl = body.imageUrl || galleryUrls[0] || null;
+    const coverUrl = safeCover || galleryUrls[0] || null;
 
     const saved = await prisma.product.upsert({
-      where: { slug: body.slug },
+      where: { slug: cleanSlug },
       update: {
-        title: body.title.trim(),
-        team: body.team.trim(),
-        league: body.league || 'Edición Oficial',
+        title: cleanTitle,
+        team: cleanTeam,
+        league: sanitizeTextInput(body.league || 'Edición Oficial', 80) || 'Edición Oficial',
         category: toPrismaCategory(body.category),
-        season: body.season || '2026',
-        brand: body.brand || 'GOLTEX',
+        season: sanitizeTextInput(body.season || '2026', 20) || '2026',
+        brand: sanitizeTextInput(body.brand || 'GOLTEX', 60) || 'GOLTEX',
         version: toPrismaVersion(body.version),
         price: Math.max(0, Math.round(body.price)),
         costPrice: Math.max(0, Math.round(Number(body.costPrice) || 0)),
         originalPrice: body.originalPrice ? Math.round(body.originalPrice) : null,
-        installments: body.installments || 12,
+        installments: Math.max(1, Math.min(24, Math.round(body.installments || 12))),
         interestFree: Boolean(body.interestFree),
         freeShipping: Boolean(body.freeShipping),
         isFull: Boolean(body.isFull),
@@ -69,22 +86,22 @@ export async function POST(req: Request) {
         specs: (body.specs || []) as unknown as Prisma.InputJsonValue,
         featured: Boolean(body.featured),
         dealOfDay: Boolean(body.dealOfDay),
-        description: body.description || '',
+        description: sanitizeTextInput(body.description || '', 2000),
       },
       create: {
         id: body.id || undefined,
-        slug: body.slug,
-        title: body.title.trim(),
-        team: body.team.trim(),
-        league: body.league || 'Edición Oficial',
+        slug: cleanSlug,
+        title: cleanTitle,
+        team: cleanTeam,
+        league: sanitizeTextInput(body.league || 'Edición Oficial', 80) || 'Edición Oficial',
         category: toPrismaCategory(body.category),
-        season: body.season || '2026',
-        brand: body.brand || 'GOLTEX',
+        season: sanitizeTextInput(body.season || '2026', 20) || '2026',
+        brand: sanitizeTextInput(body.brand || 'GOLTEX', 60) || 'GOLTEX',
         version: toPrismaVersion(body.version),
         price: Math.max(0, Math.round(body.price)),
         costPrice: Math.max(0, Math.round(Number(body.costPrice) || 0)),
         originalPrice: body.originalPrice ? Math.round(body.originalPrice) : null,
-        installments: body.installments || 12,
+        installments: Math.max(1, Math.min(24, Math.round(body.installments || 12))),
         interestFree: Boolean(body.interestFree),
         freeShipping: Boolean(body.freeShipping),
         isFull: Boolean(body.isFull),
@@ -93,7 +110,7 @@ export async function POST(req: Request) {
         specs: (body.specs || []) as unknown as Prisma.InputJsonValue,
         featured: Boolean(body.featured),
         dealOfDay: Boolean(body.dealOfDay),
-        description: body.description || '',
+        description: sanitizeTextInput(body.description || '', 2000),
       },
     });
 

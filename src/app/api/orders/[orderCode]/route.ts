@@ -3,12 +3,20 @@ import { NextResponse } from 'next/server';
 import { UserRole } from '@prisma/client';
 import { getSessionUser } from '../../../../lib/auth';
 import { prisma } from '../../../../lib/prisma';
+import { checkRateLimit, verifySameOrigin } from '../../../../lib/rateLimit';
+import { sanitizeTextInput } from '../../../../utils/security';
 
 export async function PATCH(
   req: Request,
   context: { params: Promise<{ orderCode: string }> }
 ) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const rateErr = checkRateLimit(req, 'orders:patch', 20, 60_000);
+    if (rateErr) return rateErr;
+
     const user = await getSessionUser();
     if (!user) {
       return NextResponse.json({ ok: false, message: 'Sesión no iniciada.' }, { status: 401 });
@@ -55,9 +63,9 @@ export async function PATCH(
         data: {
           orderId: order.id,
           stage: nextStage,
-          title: body.event.title,
-          location: body.event.location,
-          detail: body.event.detail,
+          title: sanitizeTextInput(body.event.title || '', 140),
+          location: sanitizeTextInput(body.event.location || '', 120),
+          detail: sanitizeTextInput(body.event.detail || '', 300),
         },
       });
     }

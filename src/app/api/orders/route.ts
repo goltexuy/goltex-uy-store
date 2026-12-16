@@ -3,7 +3,9 @@ import { NextResponse } from 'next/server';
 import { JerseySize, Prisma, ShippingMethod } from '@prisma/client';
 import { prisma } from '../../../lib/prisma';
 import { getSessionUserId } from '../../../lib/auth';
+import { checkRateLimit, verifySameOrigin } from '../../../lib/rateLimit';
 import { ALL_SIZES, PERSONALIZATION_FEE, URUGUAY_DEPARTMENTS } from '../../../services/catalogService';
+import { sanitizeTextInput } from '../../../utils/security';
 
 type OrderWithRelations = Prisma.OrderGetPayload<{
   include: {
@@ -91,6 +93,12 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const rateErr = checkRateLimit(req, 'orders:create', 15, 60_000);
+    if (rateErr) return rateErr;
+
     const userId = await getSessionUserId();
     const body = (await req.json()) as {
       orderCode?: string;
@@ -129,13 +137,13 @@ export async function POST(req: Request) {
       }[];
     };
 
-    const customerName = (body.customerName || '').trim();
-    const address = (body.address || '').trim();
+    const customerName = sanitizeTextInput(body.customerName || '', 120);
+    const address = sanitizeTextInput(body.address || '', 220);
     const department =
       body.department && URUGUAY_DEPARTMENTS.includes(body.department)
         ? body.department
         : 'Montevideo';
-    const rawItems = Array.isArray(body.items) ? body.items : [];
+    const rawItems = Array.isArray(body.items) ? body.items.slice(0, 30) : [];
 
     if (!customerName || !address || rawItems.length === 0) {
       return NextResponse.json(
@@ -207,7 +215,7 @@ export async function POST(req: Request) {
     const safeShippingCost = Math.max(0, Math.round(Number(body.shippingCost) || 0));
     const computedTotal = Math.max(0, computedSubtotal - safeDiscount + safeShippingCost);
 
-    const shippingTitle = (body.shippingTitle || 'Envío estándar').trim();
+    const shippingTitle = sanitizeTextInput(body.shippingTitle || 'Envío estándar', 100) || 'Envío estándar';
     const isPickup = shippingTitle.toLowerCase().includes('retirar');
     const resolvedShippingMethod = isPickup
       ? ShippingMethod.RETIRO_SUCURSAL
@@ -215,30 +223,32 @@ export async function POST(req: Request) {
       ? ShippingMethod.DOMICILIO_EXPRESS
       : ShippingMethod.DOMICILIO_ESTANDAR;
 
+    const rawCode = sanitizeTextInput(body.orderCode || '', 24).toUpperCase();
     const orderCode =
-      (body.orderCode || '').trim() ||
-      `UY-${Math.floor(100000 + Math.random() * 900000)}`;
+      /^[A-Z0-9-]{4,24}$/.test(rawCode)
+        ? rawCode
+        : `UY-${Math.floor(100000 + Math.random() * 900000)}`;
 
     const created = await prisma.$transaction(async (tx) => {
       const order = await tx.order.create({
         data: {
           orderCode,
-          trackingCode: body.trackingCode ?? null,
+          trackingCode: body.trackingCode ? sanitizeTextInput(body.trackingCode, 40) : null,
           trackingStage: Math.max(0, Math.min(4, Math.round(body.trackingStage ?? 1))),
           userId: userId ?? null,
           isFull: Boolean(body.isFull),
-          courierName: body.courierName ?? null,
+          courierName: body.courierName ? sanitizeTextInput(body.courierName, 80) : null,
           customerName,
           department,
-          postalCode: body.postalCode?.trim() || null,
+          postalCode: body.postalCode ? sanitizeTextInput(body.postalCode, 12) : null,
           address,
           shippingMethod: resolvedShippingMethod,
           shippingTitle,
-          shippingEta: (body.shippingEta || '24 a 48 hs hábiles').trim(),
+          shippingEta: sanitizeTextInput(body.shippingEta || '24 a 48 hs hábiles', 80) || '24 a 48 hs hábiles',
           shippingCost: safeShippingCost,
-          paymentMethod: (body.paymentMethod || 'Tarjeta').trim(),
+          paymentMethod: sanitizeTextInput(body.paymentMethod || 'Tarjeta', 120) || 'Tarjeta',
           installments: Math.max(1, Math.min(12, Math.round(body.installments ?? 1))),
-          couponCode: body.couponCode?.trim() || null,
+          couponCode: normalizedCoupon || null,
           subtotal: computedSubtotal,
           discountAmount: safeDiscount,
           total: computedTotal,
@@ -247,11 +257,11 @@ export async function POST(req: Request) {
             create: normalizedItems,
           },
           trackingEvents: {
-            create: (body.trackingEvents || []).map((ev) => ({
-              stage: ev.stage,
-              title: ev.title,
-              location: ev.location,
-              detail: ev.detail,
+            create: (Array.isArray(body.trackingEvents) ? body.trackingEvents.slice(0, 10) : []).map((ev) => ({
+              stage: Math.max(0, Math.min(4, Math.round(Number(ev.stage) || 0))),
+              title: sanitizeTextInput(ev.title || '', 140),
+              location: sanitizeTextInput(ev.location || '', 120),
+              detail: sanitizeTextInput(ev.detail || '', 300),
             })),
           },
         },

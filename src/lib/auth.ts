@@ -10,10 +10,13 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 function getAuthSecret(): string {
   const secret = process.env.AUTH_SECRET || process.env.ENCRYPTION_KEY;
-  if (!secret && process.env.NODE_ENV === 'production') {
-    console.warn('[GOLTEX auth] AUTH_SECRET no está configurado en producción.');
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('AUTH_SECRET o ENCRYPTION_KEY debe estar configurado en producción.');
+    }
+    return 'goltex-dev-fallback-secret-change-in-env';
   }
-  return secret || 'goltex-dev-fallback-secret-change-in-env';
+  return secret;
 }
 
 function getEncryptionPepper(): string {

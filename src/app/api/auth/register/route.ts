@@ -9,10 +9,18 @@ import {
   signSessionToken,
   toAuthUserDto,
 } from '../../../../lib/auth';
+import { checkRateLimit, verifySameOrigin } from '../../../../lib/rateLimit';
 import { URUGUAY_DEPARTMENTS } from '../../../../services/catalogService';
+import { sanitizeTextInput } from '../../../../utils/security';
 
 export async function POST(req: Request) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const rateErr = checkRateLimit(req, 'auth:register', 5, 60_000);
+    if (rateErr) return rateErr;
+
     const body = (await req.json()) as {
       name?: string;
       email?: string;
@@ -25,15 +33,15 @@ export async function POST(req: Request) {
       postalCode?: string;
     };
 
-    const email = (body.email || '').trim().toLowerCase();
-    const name = (body.name || '').trim();
+    const email = sanitizeTextInput(body.email || '', 120).toLowerCase();
+    const name = sanitizeTextInput(body.name || '', 120);
     const password = body.password || '';
 
-    if (!name || !isValidEmail(email) || password.length < 6) {
+    if (!name || !isValidEmail(email) || password.length < 6 || password.length > 128) {
       return NextResponse.json(
         {
           ok: false,
-          message: 'Completá tu nombre, email válido y una contraseña de al menos 6 caracteres.',
+          message: 'Completá tu nombre, email válido y una contraseña entre 6 y 128 caracteres.',
         },
         { status: 400 }
       );
@@ -59,12 +67,12 @@ export async function POST(req: Request) {
         passwordHash: hashPassword(password),
         mustChangePassword: false,
         role: UserRole.USER,
-        phone: (body.phone || '').trim(),
-        documentId: body.documentId?.trim() || null,
+        phone: sanitizeTextInput(body.phone || '', 40),
+        documentId: body.documentId ? sanitizeTextInput(body.documentId, 24) || null : null,
         department,
-        locality: (body.locality || '').trim(),
-        streetAddress: (body.streetAddress || '').trim(),
-        postalCode: (body.postalCode || '').trim(),
+        locality: sanitizeTextInput(body.locality || '', 80),
+        streetAddress: sanitizeTextInput(body.streetAddress || '', 200),
+        postalCode: sanitizeTextInput(body.postalCode || '', 12),
       },
     });
 

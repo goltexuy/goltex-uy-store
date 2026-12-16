@@ -2,10 +2,18 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
 import { getSessionUserId, toAuthUserDto } from '../../../../lib/auth';
+import { checkRateLimit, verifySameOrigin } from '../../../../lib/rateLimit';
 import { URUGUAY_DEPARTMENTS } from '../../../../services/catalogService';
+import { sanitizeTextInput } from '../../../../utils/security';
 
 export async function PATCH(req: Request) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const rateErr = checkRateLimit(req, 'auth:profile', 20, 60_000);
+    if (rateErr) return rateErr;
+
     const userId = await getSessionUserId();
     if (!userId) {
       return NextResponse.json({ ok: false, message: 'Sesión no iniciada.' }, { status: 401 });
@@ -21,7 +29,7 @@ export async function PATCH(req: Request) {
       postalCode?: string;
     };
 
-    const trimmedName = body.name !== undefined ? body.name.trim() : undefined;
+    const trimmedName = body.name !== undefined ? sanitizeTextInput(body.name, 120) : undefined;
     if (trimmedName !== undefined && !trimmedName) {
       return NextResponse.json(
         { ok: false, message: 'El nombre no puede quedar vacío.' },
@@ -38,12 +46,16 @@ export async function PATCH(req: Request) {
       where: { id: userId },
       data: {
         ...(trimmedName !== undefined ? { name: trimmedName } : {}),
-        ...(body.phone !== undefined ? { phone: body.phone.trim() } : {}),
-        ...(body.documentId !== undefined ? { documentId: body.documentId?.trim() || null } : {}),
+        ...(body.phone !== undefined ? { phone: sanitizeTextInput(body.phone, 40) } : {}),
+        ...(body.documentId !== undefined
+          ? { documentId: sanitizeTextInput(body.documentId, 24) || null }
+          : {}),
         ...(validDepartment !== undefined ? { department: validDepartment } : {}),
-        ...(body.locality !== undefined ? { locality: body.locality.trim() } : {}),
-        ...(body.streetAddress !== undefined ? { streetAddress: body.streetAddress.trim() } : {}),
-        ...(body.postalCode !== undefined ? { postalCode: body.postalCode.trim() } : {}),
+        ...(body.locality !== undefined ? { locality: sanitizeTextInput(body.locality, 80) } : {}),
+        ...(body.streetAddress !== undefined
+          ? { streetAddress: sanitizeTextInput(body.streetAddress, 200) }
+          : {}),
+        ...(body.postalCode !== undefined ? { postalCode: sanitizeTextInput(body.postalCode, 12) } : {}),
       },
     });
 

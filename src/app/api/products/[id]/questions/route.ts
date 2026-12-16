@@ -2,17 +2,25 @@
 import { NextResponse } from 'next/server';
 import { getSessionUserId } from '../../../../../lib/auth';
 import { prisma } from '../../../../../lib/prisma';
+import { checkRateLimit, verifySameOrigin } from '../../../../../lib/rateLimit';
+import { sanitizeTextInput } from '../../../../../utils/security';
 
 export async function POST(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const rateErr = checkRateLimit(req, 'products:questions', 10, 60_000);
+    if (rateErr) return rateErr;
+
     const { id: productId } = await context.params;
     const body = (await req.json()) as { question?: string };
-    const clean = (body.question || '').trim();
+    const clean = sanitizeTextInput(body.question || '', 500);
 
-    if (!clean || clean.length > 500) {
+    if (!clean) {
       return NextResponse.json(
         { ok: false, message: 'Escribí una pregunta válida (máximo 500 caracteres).' },
         { status: 400 }

@@ -7,21 +7,28 @@ import {
   signSessionToken,
   toAuthUserDto,
 } from '../../../../lib/auth';
+import { checkRateLimit, verifySameOrigin } from '../../../../lib/rateLimit';
 
 export async function POST(req: Request) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const rateErr = checkRateLimit(req, 'auth:setup-password', 5, 60_000);
+    if (rateErr) return rateErr;
+
     const body = (await req.json()) as {
       email?: string;
       newPassword?: string;
       confirmPassword?: string;
     };
-    const email = (body.email || '').trim().toLowerCase();
+    const email = (body.email || '').trim().toLowerCase().slice(0, 120);
     const newPassword = body.newPassword || '';
     const confirmPassword = body.confirmPassword || '';
 
-    if (!email || newPassword.length < 6) {
+    if (!email || newPassword.length < 6 || newPassword.length > 128) {
       return NextResponse.json(
-        { ok: false, message: 'La nueva contraseña debe tener al menos 6 caracteres.' },
+        { ok: false, message: 'La nueva contraseña debe tener entre 6 y 128 caracteres.' },
         { status: 400 }
       );
     }

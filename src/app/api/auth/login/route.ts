@@ -7,12 +7,19 @@ import {
   toAuthUserDto,
   verifyPassword,
 } from '../../../../lib/auth';
+import { checkRateLimit, verifySameOrigin } from '../../../../lib/rateLimit';
 
 export async function POST(req: Request) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
+    const rateErr = checkRateLimit(req, 'auth:login', 10, 60_000);
+    if (rateErr) return rateErr;
+
     const body = (await req.json()) as { email?: string; password?: string };
-    const email = (body.email || '').trim().toLowerCase();
-    const password = body.password || '';
+    const email = (body.email || '').trim().toLowerCase().slice(0, 120);
+    const password = (body.password || '').slice(0, 128);
 
     if (!email) {
       return NextResponse.json(
@@ -24,8 +31,8 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json(
-        { ok: false, message: 'Usuario no encontrado.' },
-        { status: 404 }
+        { ok: false, message: 'Correo o contraseña incorrectos.' },
+        { status: 401 }
       );
     }
 

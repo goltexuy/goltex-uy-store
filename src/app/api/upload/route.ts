@@ -1,6 +1,7 @@
 // ./src/app/api/upload/route.ts
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '../../../lib/auth';
+import { hasValidImageMagicBytes, verifySameOrigin } from '../../../lib/rateLimit';
 import { isS3Configured, uploadProductImage } from '../../../lib/s3';
 
 const ALLOWED_TYPES = new Set([
@@ -15,6 +16,9 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(req: Request) {
   try {
+    const originErr = verifySameOrigin(req);
+    if (originErr) return originErr;
+
     const authError = await requireAdminUser();
     if (authError) return authError;
 
@@ -56,6 +60,13 @@ export async function POST(req: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    if (!hasValidImageMagicBytes(buffer, file.type)) {
+      return NextResponse.json(
+        { ok: false, message: 'El contenido del archivo no coincide con una imagen válida.' },
+        { status: 400 }
+      );
+    }
+
     const { key, url } = await uploadProductImage({
       buffer,
       fileName: file.name,
@@ -64,8 +75,10 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, key, url });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'No pudimos subir la imagen al bucket S3.';
-    return NextResponse.json({ ok: false, message }, { status: 500 });
+    console.error('[GOLTEX upload] Error al subir imagen:', err);
+    return NextResponse.json(
+      { ok: false, message: 'No pudimos subir la imagen al bucket S3.' },
+      { status: 500 }
+    );
   }
 }
