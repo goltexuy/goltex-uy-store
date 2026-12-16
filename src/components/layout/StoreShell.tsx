@@ -2,6 +2,7 @@
 // ./src/components/layout/StoreShell.tsx
 import React from 'react';
 import { MotionConfig } from 'motion/react';
+import { Toaster } from 'sonner';
 import { StoreProvider } from '../../context/StoreContext';
 import { JerseyProduct } from '../../services/catalogService';
 import { Header } from './Header';
@@ -24,6 +25,14 @@ export function StoreShell({ children, initialProducts = [] }: StoreShellProps) 
           <Footer />
           <CartDrawer />
           <StoreModals />
+          <Toaster
+            position="bottom-right"
+            richColors
+            closeButton
+            toastOptions={{
+              className: 'font-sans text-xs sm:text-sm',
+            }}
+          />
         </div>
       </StoreProvider>
     </MotionConfig>

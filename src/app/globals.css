@@ -15,6 +15,11 @@
   --color-goltex-ink: #111827;
   --color-goltex-muted: #52606D;
   --color-goltex-border: #E2E8F0;
+  --color-chart-1: #0284C7;
+  --color-chart-2: #00A650;
+  --color-chart-3: #24B3F0;
+  --color-chart-4: #D97706;
+  --color-chart-5: #7C3AED;
   --shadow-card: 0 1px 2px rgba(11, 13, 16, 0.08), 0 1px 3px rgba(11, 13, 16, 0.06);
   --shadow-card-hover: 0 12px 24px -8px rgba(11, 13, 16, 0.16), 0 4px 10px -4px rgba(2, 132, 199, 0.12);
   --shadow-floating: 0 18px 40px -12px rgba(11, 13, 16, 0.28);

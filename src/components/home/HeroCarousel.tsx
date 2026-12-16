@@ -1,6 +1,7 @@
 'use client';
-// ./src/components/HeroCarousel.tsx
-import { useState, useEffect } from 'react';
+// ./src/components/home/HeroCarousel.tsx
+import { useState, useEffect, useCallback } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { HERO_SLIDES } from '../../services/catalogService';
@@ -8,26 +9,39 @@ import { useStore } from '../../context/StoreContext';
 
 export function HeroCarousel() {
   const { setActiveCategory, setOnlyDeals, setOnlyFullShipping } = useStore();
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 28 });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setCurrentIndex(emblaApi.selectedScrollSnap());
+  }, [emblaApi]);
+
   useEffect(() => {
-    if (isPaused) return;
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on('select', onSelect);
+    emblaApi.on('reInit', onSelect);
+    return () => {
+      emblaApi.off('select', onSelect);
+      emblaApi.off('reInit', onSelect);
+    };
+  }, [emblaApi, onSelect]);
+
+  useEffect(() => {
+    if (isPaused || !emblaApi) return;
     const timer = window.setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+      emblaApi.scrollNext();
     }, 6500);
     return () => window.clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, emblaApi]);
 
-  const activeSlide = HERO_SLIDES[currentIndex];
+  const activeSlide = HERO_SLIDES[currentIndex] ?? HERO_SLIDES[0];
 
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-  };
+  const handlePrev = () => emblaApi?.scrollPrev();
+  const handleNext = () => emblaApi?.scrollNext();
+  const handleDotClick = (idx: number) => emblaApi?.scrollTo(idx);
 
   const handleCtaClick = () => {
     setOnlyFullShipping(false);
@@ -50,24 +64,26 @@ export function HeroCarousel() {
       onBlurCapture={() => setIsPaused(false)}
       className="relative w-full h-[350px] md:h-[416px] overflow-hidden bg-[#0B0D10] group"
     >
-      {/* Background Campaign Photography with Smooth Crossfade & Subtle Scale Settle */}
-      <AnimatePresence mode="sync">
-        <motion.img
-          key={activeSlide.id}
-          src={activeSlide.imageUrl}
-          alt={activeSlide.headline}
-          referrerPolicy="no-referrer"
-          initial={{ opacity: 0, scale: 1.04 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-      </AnimatePresence>
+      {/* Embla Swipeable Viewport */}
+      <div ref={emblaRef} className="overflow-hidden h-full w-full cursor-grab active:cursor-grabbing">
+        <div className="flex h-full">
+          {HERO_SLIDES.map((slide) => (
+            <div key={slide.id} className="relative flex-[0_0_100%] min-w-0 h-full">
+              <img
+                src={slide.imageUrl}
+                alt={slide.headline}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center select-none"
+                draggable={false}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Contrast Scrim for 4.5:1+ Legibility */}
       <div
-        className="absolute inset-0 bg-gradient-to-r from-[#0B0D10]/95 via-[#0B0D10]/78 to-[#0B0D10]/20"
+        className="absolute inset-0 bg-gradient-to-r from-[#0B0D10]/95 via-[#0B0D10]/78 to-[#0B0D10]/20 pointer-events-none"
         aria-hidden="true"
       />
 
@@ -75,7 +91,7 @@ export function HeroCarousel() {
       <div className="absolute inset-x-0 bottom-0 h-28 ml-hero-fade pointer-events-none" aria-hidden="true" />
 
       {/* Content Container */}
-      <div className="absolute inset-0 flex items-center z-10">
+      <div className="absolute inset-0 flex items-center z-10 pointer-events-none">
         <div className="w-full max-w-[1200px] mx-auto px-6 pb-10">
           <AnimatePresence mode="wait">
             <motion.div
@@ -83,8 +99,8 @@ export function HeroCarousel() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-[540px]"
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="max-w-[540px] pointer-events-auto"
             >
               <p className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-[#24B3F0] mb-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#24B3F0]" aria-hidden="true" />
@@ -144,7 +160,7 @@ export function HeroCarousel() {
             <button
               key={slide.id}
               type="button"
-              onClick={() => setCurrentIndex(idx)}
+              onClick={() => handleDotClick(idx)}
               aria-label={`Ir a campaña ${idx + 1}`}
               aria-current={isActive ? 'true' : undefined}
               className={`relative h-2 rounded-full overflow-hidden transition-all duration-300 ${

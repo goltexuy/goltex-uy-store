@@ -11,8 +11,11 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { LegacyColumnDef } from '@tanstack/react-table/legacy';
 import { useStore } from '../../context/StoreContext';
 import { formatUYU } from '../../utils/formatters';
+import { DataTable } from '../ui/data-table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AdminPageShell } from './AdminPageShell';
 import { AdminSaleModal, SALE_STATUSES, SALES_CHANNELS } from './AdminSaleModal';
 
@@ -250,7 +253,109 @@ export function AdminSalesView() {
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <Tabs defaultValue="tabla" className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <TabsList>
+              <TabsTrigger value="tabla">Vista Tabla (ordenable)</TabsTrigger>
+              <TabsTrigger value="tarjetas">Vista Tarjetas</TabsTrigger>
+            </TabsList>
+            <span className="text-xs text-[#52606D] tabular-nums">
+              {filteredSales.length} {filteredSales.length === 1 ? 'venta' : 'ventas'}
+            </span>
+          </div>
+
+          <TabsContent value="tabla">
+            <DataTable
+              data={filteredSales}
+              pageSize={10}
+              columns={
+                [
+                  {
+                    accessorKey: 'saleCode',
+                    header: 'Código',
+                    cell: ({ row }) => (
+                      <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#0B0D10] text-[#24B3F0]">
+                        {row.original.saleCode}
+                      </span>
+                    ),
+                  },
+                  {
+                    accessorKey: 'saleDate',
+                    header: 'Fecha',
+                    cell: ({ row }) => (
+                      <span className="text-xs text-[#52606D] tabular-nums whitespace-nowrap">
+                        {new Date(row.original.saleDate).toLocaleDateString('es-UY')}
+                      </span>
+                    ),
+                  },
+                  {
+                    accessorKey: 'buyerName',
+                    header: 'Comprador',
+                    cell: ({ row }) => (
+                      <div className="min-w-[140px]">
+                        <p className="font-semibold text-[#0B0D10]">{row.original.buyerName}</p>
+                        <p className="text-[11px] text-[#52606D]">
+                          {row.original.buyerDepartment}
+                          {row.original.buyerInstagram ? ` · ${row.original.buyerInstagram}` : ''}
+                        </p>
+                      </div>
+                    ),
+                  },
+                  {
+                    accessorKey: 'salesChannel',
+                    header: 'Canal',
+                    cell: ({ row }) => (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#E0F4FD] text-[#0369A1] whitespace-nowrap">
+                        {row.original.salesChannel}
+                      </span>
+                    ),
+                  },
+                  {
+                    accessorKey: 'totalRevenue',
+                    header: 'Total',
+                    cell: ({ row }) => (
+                      <span className="font-bold text-[#0B0D10] tabular-nums whitespace-nowrap">
+                        {formatUYU(row.original.totalRevenue)}
+                      </span>
+                    ),
+                  },
+                  {
+                    accessorKey: 'netProfit',
+                    header: 'Ganancia',
+                    cell: ({ row }) => (
+                      <span
+                        className={`font-bold tabular-nums whitespace-nowrap ${
+                          row.original.netProfit >= 0 ? 'text-[#00A650]' : 'text-red-600'
+                        }`}
+                      >
+                        {formatUYU(row.original.netProfit)}
+                      </span>
+                    ),
+                  },
+                  {
+                    accessorKey: 'status',
+                    header: 'Estado',
+                    cell: ({ row }) => (
+                      <select
+                        value={row.original.status}
+                        onChange={(e) => handleStatusChange(row.original.id, e.target.value)}
+                        aria-label={`Estado de venta ${row.original.saleCode}`}
+                        className="h-7 px-2 rounded border border-[#CBD5E1] bg-white text-[11px] font-semibold text-[#0B0D10]"
+                      >
+                        {SALE_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    ),
+                  },
+                ] satisfies LegacyColumnDef<AdminSaleDto, unknown>[]
+              }
+            />
+          </TabsContent>
+
+          <TabsContent value="tarjetas" className="space-y-3">
           {filteredSales.map((sale) => (
             <article
               key={sale.id}
@@ -398,7 +503,8 @@ export function AdminSalesView() {
               </div>
             </article>
           ))}
-        </div>
+          </TabsContent>
+        </Tabs>
       )}
 
       {isModalOpen && (

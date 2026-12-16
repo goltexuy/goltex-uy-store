@@ -2,7 +2,6 @@
 // ./src/components/StoreModals.tsx
 import { useEffect } from 'react';
 import { X, MapPin, Heart, CreditCard, ShieldCheck, Check } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
 import { PAYMENT_METHODS_UY, URUGUAY_DEPARTMENTS } from '../../services/catalogService';
 import { formatUYU, getDeliveryPromise } from '../../utils/formatters';
@@ -22,7 +21,6 @@ export function StoreModals() {
     toggleFavorite,
     products,
     openProduct,
-    toast,
     showToast,
   } = useStore();
 
@@ -266,25 +264,6 @@ export function StoreModals() {
           </div>
         </div>
       )}
-
-      {/* 4. Non-intrusive Feedback Toast */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            key={toast.id}
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            role="status"
-            aria-live="polite"
-            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#0B0D10] text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-[8px] border border-white/10 shadow-[var(--shadow-floating)] whitespace-nowrap inline-flex items-center gap-2"
-          >
-            <span className="w-2 h-2 rounded-full bg-[#24B3F0] shrink-0" aria-hidden="true" />
-            <span>{toast.text}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </>
   );
 }

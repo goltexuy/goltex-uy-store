@@ -19,6 +19,7 @@ import { useStore } from '../../context/StoreContext';
 import { formatUYU } from '../../utils/formatters';
 import { AdminPageShell } from './AdminPageShell';
 import { SocialMetricModal } from './SocialMetricModal';
+import { AdminDashboardCharts } from './AdminDashboardCharts';
 
 interface DashboardData {
   summary: {
@@ -238,6 +239,9 @@ export function AdminDashboardView() {
               </ul>
             </section>
           )}
+
+          {/* Interactive Recharts Visuals */}
+          <AdminDashboardCharts byChannel={data.byChannel} topProducts={data.topProducts} />
 
           {/* 3. Sales by Channel & Top Products */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

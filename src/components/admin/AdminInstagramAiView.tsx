@@ -28,6 +28,7 @@ import {
 } from '../../utils/instagramAiEngine';
 import { sanitizeImageUrl } from '../../utils/security';
 import { AdminPageShell } from './AdminPageShell';
+import { InstagramAiCharts } from './InstagramAiCharts';
 
 function statusBadgeClass(status: PillarStatus): string {
   switch (status) {
@@ -442,6 +443,9 @@ export function AdminInstagramAiView() {
               </div>
             </article>
           </section>
+
+          {/* Interactive Charts per Pillar */}
+          <InstagramAiCharts daily={daily} byTopic={report.byTopic} />
 
           {/* TOMORROW ACTION PLAN + IN-BROWSER AI ASSISTANT */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

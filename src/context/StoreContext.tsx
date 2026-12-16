@@ -2,6 +2,7 @@
 // ./src/context/StoreContext.tsx
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { toast as sonnerToast } from 'sonner';
 import {
   ALL_SIZES,
   JerseyCategory,
@@ -403,6 +404,7 @@ export function StoreProvider({
   const showToast = useCallback((text: string) => {
     const id = Date.now();
     setToast({ id, text });
+    sonnerToast(text);
     window.setTimeout(() => {
       setToast((prev) => (prev?.id === id ? null : prev));
     }, 2800);
