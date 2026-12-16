@@ -1,14 +1,39 @@
 'use client';
 // ./src/components/home/HeroCarousel.tsx
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { HERO_SLIDES } from '../../services/catalogService';
+import { HERO_SLIDES, JerseyCategory } from '../../services/catalogService';
+import { HeroBannerDto } from '../../lib/campaigns';
 import { useStore } from '../../context/StoreContext';
 
-export function HeroCarousel() {
+interface HeroCarouselProps {
+  initialBanners?: HeroBannerDto[];
+}
+
+export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
+  const router = useRouter();
   const { setActiveCategory, setOnlyDeals, setOnlyFullShipping } = useStore();
+
+  const slides = useMemo(() => {
+    if (initialBanners.length > 0) {
+      return initialBanners.map((b) => ({
+        id: b.id,
+        kicker: b.kicker,
+        headline: b.headline,
+        subheadline: b.subheadline,
+        ctaLabel: b.ctaLabel,
+        filterCategory: (b.filterCategory || 'todos') as JerseyCategory | 'todos',
+        targetUrl: b.targetUrl,
+        imageUrl: b.imageUrl,
+        accentColor: b.accentColor || '#24B3F0',
+      }));
+    }
+    return HERO_SLIDES.map((s) => ({ ...s, targetUrl: '' }));
+  }, [initialBanners]);
+
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 28 });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -30,20 +55,24 @@ export function HeroCarousel() {
   }, [emblaApi, onSelect]);
 
   useEffect(() => {
-    if (isPaused || !emblaApi) return;
+    if (isPaused || !emblaApi || slides.length <= 1) return;
     const timer = window.setInterval(() => {
       emblaApi.scrollNext();
     }, 6500);
     return () => window.clearInterval(timer);
-  }, [isPaused, emblaApi]);
+  }, [isPaused, emblaApi, slides.length]);
 
-  const activeSlide = HERO_SLIDES[currentIndex] ?? HERO_SLIDES[0];
+  const activeSlide = slides[currentIndex] ?? slides[0];
 
   const handlePrev = () => emblaApi?.scrollPrev();
   const handleNext = () => emblaApi?.scrollNext();
   const handleDotClick = (idx: number) => emblaApi?.scrollTo(idx);
 
   const handleCtaClick = () => {
+    if (activeSlide.targetUrl) {
+      router.push(activeSlide.targetUrl);
+      return;
+    }
     setOnlyFullShipping(false);
     if (activeSlide.id === 'slide-celeste') {
       setActiveCategory('todos');
@@ -67,7 +96,7 @@ export function HeroCarousel() {
       {/* Embla Swipeable Viewport */}
       <div ref={emblaRef} className="overflow-hidden h-full w-full cursor-grab active:cursor-grabbing">
         <div className="flex h-full">
-          {HERO_SLIDES.map((slide) => (
+          {slides.map((slide) => (
             <div key={slide.id} className="relative flex-[0_0_100%] min-w-0 h-full">
               <img
                 src={slide.imageUrl}
@@ -154,7 +183,7 @@ export function HeroCarousel() {
 
       {/* Pagination Dots with Live Autoplay Progress */}
       <div className="absolute bottom-14 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
-        {HERO_SLIDES.map((slide, idx) => {
+        {slides.map((slide, idx) => {
           const isActive = idx === currentIndex;
           return (
             <button

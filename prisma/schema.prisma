@@ -372,3 +372,72 @@ model InstagramDailyStat {
   @@index([fecha])
   @@map("instagram_daily_stats")
 }
+
+model HeroBanner {
+  id             String    @id @default(cuid())
+  kicker         String    @default("GOLTEX.uy · Temporada Oficial")
+  headline       String
+  subheadline    String    @default("")
+  ctaLabel       String    @default("Ver ofertas")
+  filterCategory String    @default("todos")
+  targetUrl      String    @default("")
+  imageUrl       String
+  accentColor    String    @default("#24B3F0")
+  sortOrder      Int       @default(0)
+  isActive       Boolean   @default(true)
+  startsAt       DateTime? @db.Timestamptz(6)
+  endsAt         DateTime? @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@index([isActive, sortOrder])
+  @@map("hero_banners")
+}
+
+model SiteCampaign {
+  id                String                 @id @default(cuid())
+  type              String                 @default("modal")
+  badge             String                 @default("NOVEDAD")
+  title             String
+  subtitle          String                 @default("")
+  bodyText          String                 @default("")
+  imageUrl          String                 @default("")
+  ctaLabel          String                 @default("Participar ahora")
+  ctaUrl            String                 @default("")
+  accentColor       String                 @default("#24B3F0")
+  isActive          Boolean                @default(true)
+  showOnce          Boolean                @default(true)
+  allowRegistration Boolean                @default(false)
+  requireInstagram  Boolean                @default(false)
+  requirePhone      Boolean                @default(true)
+  prizeSummary      String                 @default("")
+  startsAt          DateTime?              @db.Timestamptz(6)
+  endsAt            DateTime?              @db.Timestamptz(6)
+  createdAt         DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime               @updatedAt @db.Timestamptz(6)
+
+  registrations     CampaignRegistration[]
+
+  @@index([isActive, type])
+  @@map("site_campaigns")
+}
+
+model CampaignRegistration {
+  id         String       @id @default(cuid())
+  campaignId String
+  name       String
+  email      String
+  phone      String       @default("")
+  instagram  String       @default("")
+  department String       @default("Montevideo")
+  notes      String       @default("")
+  isWinner   Boolean      @default(false)
+  createdAt  DateTime     @default(now()) @db.Timestamptz(6)
+
+  campaign   SiteCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, email])
+  @@index([campaignId, createdAt])
+  @@map("campaign_registrations")
+}
+

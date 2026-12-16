@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans, Barlow_Condensed } from 'next/font/google';
 import './globals.css';
 import { StoreShell } from '../components/layout';
 import { getCatalogProducts } from '../lib/products';
+import { getActiveSiteCampaigns } from '../lib/campaigns';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const initialProducts = await getCatalogProducts();
+  const [initialProducts, initialCampaigns] = await Promise.all([
+    getCatalogProducts(),
+    getActiveSiteCampaigns(),
+  ]);
 
   return (
     <html
@@ -53,7 +57,9 @@ export default async function RootLayout({
       className={`${plusJakartaSans.variable} ${barlowCondensed.variable}`}
     >
       <body className="font-sans antialiased bg-[#EEF2F6] text-[#0B0D10]">
-        <StoreShell initialProducts={initialProducts}>{children}</StoreShell>
+        <StoreShell initialProducts={initialProducts} initialCampaigns={initialCampaigns}>
+          {children}
+        </StoreShell>
       </body>
     </html>
   );
