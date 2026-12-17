@@ -123,6 +123,28 @@ export async function POST(req: Request) {
       });
     }
 
+    if (body.action === 'bulk-status') {
+      const ids = Array.isArray(body.ids)
+        ? body.ids.map((id) => String(id)).filter(Boolean)
+        : [];
+      const isActive = Boolean(body.isActive);
+      if (ids.length === 0) {
+        return NextResponse.json(
+          { ok: false, message: 'Seleccioná al menos un artículo.' },
+          { status: 400 }
+        );
+      }
+      await prisma.ownerArticle.updateMany({
+        where: { id: { in: ids } },
+        data: { isActive },
+      });
+      return NextResponse.json({
+        ok: true,
+        updatedCount: ids.length,
+        message: `${ids.length} artículos marcados como ${isActive ? 'Activos' : 'Inactivos'}.`,
+      });
+    }
+
     const name = sanitizeTextInput(String(body.name ?? ''), 120);
     const rawPrice = Number(body.price);
     const price = Number.isFinite(rawPrice) ? Math.max(0, Math.round(rawPrice)) : 0;

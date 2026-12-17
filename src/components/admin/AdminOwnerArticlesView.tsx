@@ -1,6 +1,7 @@
 'use client';
 // ./src/components/admin/AdminOwnerArticlesView.tsx
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { LegacyColumnDef } from '@tanstack/react-table/legacy';
 import {
   AlertCircle,
   Check,
@@ -8,6 +9,8 @@ import {
   ClipboardList,
   Download,
   Edit3,
+  FileSpreadsheet,
+  FilterX,
   Loader2,
   Plus,
   Search,
@@ -19,6 +22,7 @@ import { formatUYU } from '../../utils/formatters';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
+import { DataTable } from '../ui/data-table';
 import { AdminPageShell } from './AdminPageShell';
 
 interface OwnerArticleRow {
@@ -44,6 +48,11 @@ interface MissingStoreProduct {
   price: number;
 }
 
+type StatusFilter = 'todos' | 'activos' | 'inactivos';
+type WebFilter = 'todos' | 'en-web' | 'faltan';
+type CostFilter = 'todos' | 'con-costo' | 'sin-costo';
+type PriceRangeFilter = 'todos' | 'hasta-2000' | '2000-3500' | 'mas-3500';
+
 export function AdminOwnerArticlesView() {
   const { currentUser, showToast } = useStore();
   const isAdmin = currentUser?.role === 'admin';
@@ -67,9 +76,18 @@ export function AdminOwnerArticlesView() {
   const [editPrice, setEditPrice] = useState('');
   const [editCostPrice, setEditCostPrice] = useState('');
 
-  // Simple filters
+  // Interactive combinable filters
   const [search, setSearch] = useState('');
-  const [filterMode, setFilterMode] = useState<'todos' | 'activos' | 'faltan'>('todos');
+  const deferredSearch = useDeferredValue(search);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos');
+  const [webFilter, setWebFilter] = useState<WebFilter>('todos');
+  const [costFilter, setCostFilter] = useState<CostFilter>('todos');
+  const [priceRange, setPriceRange] = useState<PriceRangeFilter>('todos');
+  const [pageSize, setPageSize] = useState<number>(10);
+
+  // Multi-row selection for bulk actions
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkUpdating, setIsBulkUpdating] = useState(false);
   const [showStoreOnlyList, setShowStoreOnlyList] = useState(false);
 
   const loadArticles = useCallback(async () => {
@@ -134,58 +152,74 @@ export function AdminOwnerArticlesView() {
     }
   };
 
-  const handleToggleActive = async (row: OwnerArticleRow) => {
-    const next = !row.isActive;
-    setArticles((prev) => prev.map((a) => (a.id === row.id ? { ...a, isActive: next } : a)));
+  const handleToggleActive = useCallback(
+    async (row: OwnerArticleRow) => {
+      const next = !row.isActive;
+      setArticles((prev) => prev.map((a) => (a.id === row.id ? { ...a, isActive: next } : a)));
 
-    const res = await fetch(`/api/admin/owner-articles/${encodeURIComponent(row.id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isActive: next }),
-    });
-    if (res.ok) {
-      showToast(next ? `"${row.name}" marcado como Activo` : `"${row.name}" marcado como Inactivo`);
-    } else {
-      loadArticles();
-    }
-  };
+      const res = await fetch(`/api/admin/owner-articles/${encodeURIComponent(row.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: next }),
+      });
+      if (res.ok) {
+        showToast(
+          next ? `"${row.name}" marcado como Activo` : `"${row.name}" marcado como Inactivo`
+        );
+      } else {
+        loadArticles();
+      }
+    },
+    [loadArticles, showToast]
+  );
 
-  const startEditing = (row: OwnerArticleRow) => {
+  const startEditing = useCallback((row: OwnerArticleRow) => {
     setEditingId(row.id);
     setEditName(row.name);
     setEditPrice(String(row.price));
     setEditCostPrice(String(row.costPrice ?? 0));
-  };
+  }, []);
 
-  const saveEdit = async (id: string) => {
-    const res = await fetch(`/api/admin/owner-articles/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: editName.trim(),
-        price: Number(editPrice) || 0,
-        costPrice: Number(editCostPrice) || 0,
-      }),
-    });
-    const data = (await res.json()) as { ok: boolean; message?: string };
-    if (!res.ok || !data.ok) {
-      showToast(data.message || 'No se pudo guardar');
-      return;
-    }
-    setEditingId(null);
-    showToast('Artículo actualizado');
-    loadArticles();
-  };
-
-  const handleDelete = async (id: string, name: string) => {
-    const res = await fetch(`/api/admin/owner-articles/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok) {
-      showToast(`"${name}" eliminado de tu lista`);
+  const saveEdit = useCallback(
+    async (id: string) => {
+      const res = await fetch(`/api/admin/owner-articles/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: editName.trim(),
+          price: Number(editPrice) || 0,
+          costPrice: Number(editCostPrice) || 0,
+        }),
+      });
+      const data = (await res.json()) as { ok: boolean; message?: string };
+      if (!res.ok || !data.ok) {
+        showToast(data.message || 'No se pudo guardar');
+        return;
+      }
+      setEditingId(null);
+      showToast('Artículo actualizado');
       loadArticles();
-    }
-  };
+    },
+    [editCostPrice, editName, editPrice, loadArticles, showToast]
+  );
+
+  const handleDelete = useCallback(
+    async (id: string, name: string) => {
+      const res = await fetch(`/api/admin/owner-articles/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        showToast(`"${name}" eliminado de tu lista`);
+        loadArticles();
+      }
+    },
+    [loadArticles, showToast]
+  );
 
   const handleImportFromStore = async () => {
     setIsImporting(true);
@@ -203,43 +237,376 @@ export function AdminOwnerArticlesView() {
     }
   };
 
+  const handleBulkStatus = async (isActive: boolean) => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setIsBulkUpdating(true);
+    try {
+      const res = await fetch('/api/admin/owner-articles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'bulk-status', ids, isActive }),
+      });
+      const data = (await res.json()) as { ok: boolean; message?: string };
+      if (res.ok && data.ok) {
+        showToast(data.message || 'Artículos actualizados');
+        setSelectedIds(new Set());
+        loadArticles();
+      } else {
+        showToast(data.message || 'No se pudo actualizar en lote');
+      }
+    } finally {
+      setIsBulkUpdating(false);
+    }
+  };
+
   const stats = useMemo(() => {
     const total = articles.length;
     const active = articles.filter((a) => a.isActive).length;
     const missingInWeb = articles.filter((a) => a.isActive && !a.inStore).length;
     const inWeb = articles.filter((a) => a.inStore).length;
-    return { total, active, missingInWeb, inWeb };
+    const withoutCost = articles.filter((a) => !a.costPrice || a.costPrice <= 0).length;
+    return { total, active, missingInWeb, inWeb, withoutCost };
   }, [articles]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return articles.filter((a) => {
-      if (filterMode === 'activos' && !a.isActive) return false;
-      if (filterMode === 'faltan' && (!a.isActive || a.inStore)) return false;
+      if (statusFilter === 'activos' && !a.isActive) return false;
+      if (statusFilter === 'inactivos' && a.isActive) return false;
+      if (webFilter === 'en-web' && !a.inStore) return false;
+      if (webFilter === 'faltan' && (!a.isActive || a.inStore)) return false;
+      if (costFilter === 'con-costo' && a.costPrice <= 0) return false;
+      if (costFilter === 'sin-costo' && a.costPrice > 0) return false;
+      if (priceRange === 'hasta-2000' && a.price > 2000) return false;
+      if (priceRange === '2000-3500' && (a.price < 2000 || a.price > 3500)) return false;
+      if (priceRange === 'mas-3500' && a.price <= 3500) return false;
       if (q && !a.name.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [articles, filterMode, search]);
+  }, [articles, costFilter, deferredSearch, priceRange, statusFilter, webFilter]);
+
+  const hasActiveFilters =
+    search.trim() !== '' ||
+    statusFilter !== 'todos' ||
+    webFilter !== 'todos' ||
+    costFilter !== 'todos' ||
+    priceRange !== 'todos';
+
+  const resetAllFilters = () => {
+    setSearch('');
+    setStatusFilter('todos');
+    setWebFilter('todos');
+    setCostFilter('todos');
+    setPriceRange('todos');
+  };
+
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((row) => selectedIds.has(row.id));
+
+  const toggleSelectAllFiltered = useCallback(() => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (filtered.length > 0 && filtered.every((r) => next.has(r.id))) {
+        for (const r of filtered) next.delete(r.id);
+      } else {
+        for (const r of filtered) next.add(r.id);
+      }
+      return next;
+    });
+  }, [filtered]);
+
+  const toggleRowSelection = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const exportCsv = (rowsToExport: OwnerArticleRow[]) => {
+    if (rowsToExport.length === 0) return;
+    const header = 'Nombre,Precio Venta ($U),Precio Costo ($U),Ganancia ($U),Estado,En Tienda Web\n';
+    const lines = rowsToExport
+      .map((r) => {
+        const margin = r.costPrice > 0 ? r.price - r.costPrice : 0;
+        return [
+          `"${r.name.replace(/"/g, '""')}"`,
+          r.price,
+          r.costPrice,
+          margin,
+          r.isActive ? 'Activo' : 'Inactivo',
+          r.inStore ? 'Si' : 'Falta cargar',
+        ].join(',');
+      })
+      .join('\n');
+
+    const blob = new Blob([header + lines], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `goltex_lista_rapida_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exportados ${rowsToExport.length} artículos a CSV`);
+  };
+
+  const columns = useMemo(
+    () =>
+      [
+        {
+          id: 'select',
+          enableSorting: false,
+          header: () => (
+            <input
+              type="checkbox"
+              checked={allFilteredSelected}
+              onChange={toggleSelectAllFiltered}
+              aria-label="Seleccionar todos los artículos visibles"
+              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#0284C7] cursor-pointer"
+            />
+          ),
+          cell: ({ row }) => (
+            <input
+              type="checkbox"
+              checked={selectedIds.has(row.original.id)}
+              onChange={() => toggleRowSelection(row.original.id)}
+              aria-label={`Seleccionar ${row.original.name}`}
+              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#0284C7] cursor-pointer"
+            />
+          ),
+        },
+        {
+          accessorKey: 'name',
+          header: 'Nombre del artículo',
+          cell: ({ row }) => {
+            const isEditing = editingId === row.original.id;
+            if (isEditing) {
+              return (
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') saveEdit(row.original.id);
+                    if (e.key === 'Escape') setEditingId(null);
+                  }}
+                  className="w-full min-w-[200px] h-9 px-2.5 rounded border border-[#0284C7] text-sm"
+                />
+              );
+            }
+            return (
+              <span className="font-semibold text-[#0B0D10] block min-w-[180px]">
+                {row.original.name}
+              </span>
+            );
+          },
+        },
+        {
+          accessorKey: 'price',
+          header: 'Precio venta',
+          cell: ({ row }) => {
+            const isEditing = editingId === row.original.id;
+            if (isEditing) {
+              return (
+                <input
+                  type="number"
+                  min={0}
+                  value={editPrice}
+                  onChange={(e) => setEditPrice(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') saveEdit(row.original.id);
+                    if (e.key === 'Escape') setEditingId(null);
+                  }}
+                  className="w-24 h-9 px-2 rounded border border-[#0284C7] text-sm tabular-nums"
+                />
+              );
+            }
+            return (
+              <span className="font-bold text-[#0B0D10] tabular-nums whitespace-nowrap">
+                {formatUYU(row.original.price)}
+              </span>
+            );
+          },
+        },
+        {
+          accessorKey: 'costPrice',
+          header: 'Precio costo',
+          cell: ({ row }) => {
+            const isEditing = editingId === row.original.id;
+            if (isEditing) {
+              return (
+                <input
+                  type="number"
+                  min={0}
+                  value={editCostPrice}
+                  onChange={(e) => setEditCostPrice(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') saveEdit(row.original.id);
+                    if (e.key === 'Escape') setEditingId(null);
+                  }}
+                  className="w-24 h-9 px-2 rounded border border-[#0284C7] text-sm tabular-nums"
+                />
+              );
+            }
+            return (
+              <span className="font-semibold text-[#52606D] tabular-nums whitespace-nowrap">
+                {row.original.costPrice > 0 ? formatUYU(row.original.costPrice) : 'Sin costo'}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'margin',
+          accessorFn: (row) => (row.costPrice > 0 ? row.price - row.costPrice : -999999),
+          header: 'Ganancia',
+          cell: ({ row }) => {
+            if (row.original.costPrice <= 0) {
+              return <span className="text-[#94A3B8]">—</span>;
+            }
+            const margin = row.original.price - row.original.costPrice;
+            return (
+              <span
+                className={`font-bold tabular-nums whitespace-nowrap ${
+                  margin >= 0 ? 'text-[#00A650]' : 'text-red-600'
+                }`}
+              >
+                {margin >= 0 ? '+' : ''}
+                {formatUYU(margin)}
+              </span>
+            );
+          },
+        },
+        {
+          accessorKey: 'isActive',
+          header: 'Estado',
+          cell: ({ row }) => (
+            <button
+              type="button"
+              onClick={() => handleToggleActive(row.original)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors whitespace-nowrap ${
+                row.original.isActive
+                  ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] hover:bg-[#BBF7D0]'
+                  : 'bg-[#F1F5F9] text-[#52606D] border-[#CBD5E1] hover:bg-[#E2E8F0]'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  row.original.isActive ? 'bg-[#00A650]' : 'bg-[#94A3B8]'
+                }`}
+              />
+              {row.original.isActive ? 'Activo' : 'Inactivo'}
+            </button>
+          ),
+        },
+        {
+          accessorKey: 'inStore',
+          header: 'En la web',
+          cell: ({ row }) =>
+            row.original.inStore ? (
+              <Badge variant="success">Ya está en la web</Badge>
+            ) : (
+              <Badge variant="warning">Falta cargar</Badge>
+            ),
+        },
+        {
+          id: 'actions',
+          enableSorting: false,
+          header: () => <span className="block text-right">Acciones</span>,
+          cell: ({ row }) => {
+            const isEditing = editingId === row.original.id;
+            if (isEditing) {
+              return (
+                <div className="flex justify-end items-center gap-1.5 whitespace-nowrap">
+                  <Button type="button" size="sm" onClick={() => saveEdit(row.original.id)}>
+                    <Check className="w-3.5 h-3.5" />
+                    Guardar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingId(null)}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              );
+            }
+            return (
+              <div className="flex justify-end items-center gap-1.5 whitespace-nowrap">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  onClick={() => startEditing(row.original)}
+                  title="Editar nombre, precio o costo"
+                >
+                  <Edit3 className="w-4 h-4" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  onClick={() => handleDelete(row.original.id, row.original.name)}
+                  title="Eliminar"
+                  className="text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            );
+          },
+        },
+      ] satisfies LegacyColumnDef<OwnerArticleRow, unknown>[],
+    [
+      allFilteredSelected,
+      editCostPrice,
+      editName,
+      editPrice,
+      editingId,
+      handleDelete,
+      handleToggleActive,
+      saveEdit,
+      selectedIds,
+      startEditing,
+      toggleRowSelection,
+      toggleSelectAllFiltered,
+    ]
+  );
 
   return (
     <AdminPageShell
       title="Lista Rápida de Artículos (Dueño)"
-      subtitle="Control simple con solo Nombre, Precio y si está Activo o No. Te muestra al instante qué falta cargar en la tienda web."
+      subtitle="Control simple con Nombre, Precio de venta, Costo y estado Activo. Ordená, filtrá y editá con un clic."
       actions={
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleImportFromStore}
-          disabled={isImporting}
-        >
-          {isImporting ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Download className="w-4 h-4 text-[#0284C7]" />
-          )}
-          Copiar artículos de la tienda web
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => exportCsv(filtered)}
+            disabled={filtered.length === 0}
+          >
+            <FileSpreadsheet className="w-4 h-4 text-[#00A650]" />
+            Exportar CSV
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleImportFromStore}
+            disabled={isImporting}
+          >
+            {isImporting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 text-[#0284C7]" />
+            )}
+            Copiar artículos de la tienda web
+          </Button>
+        </div>
       }
     >
       {/* 1. Simple Summary Cards */}
@@ -291,11 +658,11 @@ export function AdminOwnerArticlesView() {
         </Card>
       </div>
 
-      {/* 2. Ultra-Simple 3-Field Quick Add Form */}
+      {/* 2. Quick Add Form */}
       <Card className="border-[#BAE6FD] bg-white">
         <CardContent className="p-4 sm:p-5">
           <p className="text-sm font-bold text-[#0B0D10] mb-3">
-            Agregar artículo nuevo (en 3 pasos)
+            Agregar artículo nuevo (en segundos)
           </p>
           <form
             onSubmit={handleAddArticle}
@@ -372,226 +739,162 @@ export function AdminOwnerArticlesView() {
         </CardContent>
       </Card>
 
-      {/* 3. Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setFilterMode('todos')}
-            className={`px-3.5 py-2 rounded-[8px] text-xs font-bold border transition-colors ${
-              filterMode === 'todos'
-                ? 'bg-[#0B0D10] text-white border-[#0B0D10]'
-                : 'bg-white text-[#52606D] border-[#E2E8F0] hover:text-[#0B0D10]'
-            }`}
-          >
-            Todos ({stats.total})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterMode('activos')}
-            className={`px-3.5 py-2 rounded-[8px] text-xs font-bold border transition-colors ${
-              filterMode === 'activos'
-                ? 'bg-[#00A650] text-white border-[#00A650]'
-                : 'bg-white text-[#52606D] border-[#E2E8F0] hover:text-[#0B0D10]'
-            }`}
-          >
-            Solo Activos ({stats.active})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterMode('faltan')}
-            className={`px-3.5 py-2 rounded-[8px] text-xs font-bold border transition-colors ${
-              filterMode === 'faltan'
-                ? 'bg-[#D97706] text-white border-[#D97706]'
-                : 'bg-white text-[#92400E] border-[#FDE68A] hover:bg-[#FFFBEB]'
-            }`}
-          >
-            Faltan cargar en la web ({stats.missingInWeb})
-          </button>
+      {/* 3. Interactive Multi-Filter Toolbar */}
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+            <div className="relative lg:col-span-4">
+              <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar por nombre..."
+                className="w-full h-10 pl-9 pr-3 rounded-[8px] border border-[#CBD5E1] bg-white text-sm"
+              />
+            </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              aria-label="Filtrar por estado"
+              className="lg:col-span-2 h-10 px-3 rounded-[8px] border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0B0D10]"
+            >
+              <option value="todos">Estado: Todos</option>
+              <option value="activos">Solo Activos ({stats.active})</option>
+              <option value="inactivos">Solo Inactivos ({stats.total - stats.active})</option>
+            </select>
+
+            <select
+              value={webFilter}
+              onChange={(e) => setWebFilter(e.target.value as WebFilter)}
+              aria-label="Filtrar por base de datos web"
+              className="lg:col-span-2 h-10 px-3 rounded-[8px] border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0B0D10]"
+            >
+              <option value="todos">Web: Todos</option>
+              <option value="en-web">Ya en la web ({stats.inWeb})</option>
+              <option value="faltan">Faltan cargar ({stats.missingInWeb})</option>
+            </select>
+
+            <select
+              value={costFilter}
+              onChange={(e) => setCostFilter(e.target.value as CostFilter)}
+              aria-label="Filtrar por costo cargado"
+              className="lg:col-span-2 h-10 px-3 rounded-[8px] border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0B0D10]"
+            >
+              <option value="todos">Costo: Todos</option>
+              <option value="sin-costo">Sin costo ({stats.withoutCost})</option>
+              <option value="con-costo">Con costo ({stats.total - stats.withoutCost})</option>
+            </select>
+
+            <select
+              value={priceRange}
+              onChange={(e) => setPriceRange(e.target.value as PriceRangeFilter)}
+              aria-label="Filtrar por rango de precio"
+              className="lg:col-span-2 h-10 px-3 rounded-[8px] border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0B0D10]"
+            >
+              <option value="todos">Precio: Todos</option>
+              <option value="hasta-2000">Hasta $U 2.000</option>
+              <option value="2000-3500">$U 2.000 a $U 3.500</option>
+              <option value="mas-3500">Más de $U 3.500</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#52606D]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span>
+                Mostrando <strong className="text-[#0B0D10]">{filtered.length}</strong> de{' '}
+                <strong className="text-[#0B0D10]">{articles.length}</strong> artículos
+              </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0B0D10] font-semibold transition-colors"
+                >
+                  <FilterX className="w-3.5 h-3.5 text-[#0284C7]" />
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span>Ver por página:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                aria-label="Cantidad por página"
+                className="h-8 px-2 rounded border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0B0D10]"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={200}>Todos</option>
+              </select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Bulk Action Bar when rows are selected */}
+      {selectedIds.size > 0 && (
+        <div className="bg-[#0B0D10] text-white rounded-[10px] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <span className="text-xs sm:text-sm font-bold">
+            {selectedIds.size} {selectedIds.size === 1 ? 'artículo seleccionado' : 'artículos seleccionados'}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="celeste"
+              disabled={isBulkUpdating}
+              onClick={() => handleBulkStatus(true)}
+            >
+              Activar seleccionados
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={isBulkUpdating}
+              onClick={() => handleBulkStatus(false)}
+            >
+              Desactivar seleccionados
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => exportCsv(articles.filter((a) => selectedIds.has(a.id)))}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#00A650]" />
+              Exportar
+            </Button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="text-xs text-white/75 hover:text-white px-2 py-1"
+            >
+              Quitar selección
+            </button>
+          </div>
         </div>
+      )}
 
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar artículo..."
-            className="w-full h-10 pl-9 pr-3 rounded-[8px] border border-[#CBD5E1] bg-white text-sm"
-          />
+      {/* 4. Interactive Sortable & Paginated TanStack DataTable */}
+      {isLoading ? (
+        <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-12 text-center text-sm text-[#52606D] flex items-center justify-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin text-[#0284C7]" />
+          Cargando tu lista...
         </div>
-      </div>
-
-      {/* 4. Simple Articles Table */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-[var(--shadow-card)] overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-sm text-[#52606D] flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin text-[#0284C7]" />
-            Cargando tu lista...
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="p-12 text-center space-y-2">
-            <ClipboardList className="w-10 h-10 text-[#CBD5E1] mx-auto" />
-            <p className="text-sm font-semibold text-[#0B0D10]">
-              No hay artículos en esta vista todavía
-            </p>
-            <p className="text-xs text-[#52606D]">
-              Usá el recuadro de arriba para agregar tu primer artículo con Nombre, Precio y Activo.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold text-[#52606D]">
-                  <th className="px-4 py-3.5">Nombre del artículo</th>
-                  <th className="px-4 py-3.5">Precio venta ($U)</th>
-                  <th className="px-4 py-3.5">Precio costo ($U)</th>
-                  <th className="px-4 py-3.5">Estado (tocar para cambiar)</th>
-                  <th className="px-4 py-3.5">Base de datos de la web</th>
-                  <th className="px-4 py-3.5 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F1F5F9] text-sm">
-                {filtered.map((row) => {
-                  const isEditing = editingId === row.id;
-                  const margin = row.price - (row.costPrice || 0);
-                  return (
-                    <tr key={row.id} className="hover:bg-[#F8FAFC]/70 transition-colors">
-                      <td className="px-4 py-3.5 font-semibold text-[#0B0D10]">
-                        {isEditing ? (
-                          <input
-                            type="text"
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            className="w-full h-9 px-2.5 rounded border border-[#0284C7] text-sm"
-                          />
-                        ) : (
-                          row.name
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5 font-bold text-[#0B0D10] tabular-nums whitespace-nowrap">
-                        {isEditing ? (
-                          <input
-                            type="number"
-                            min={0}
-                            value={editPrice}
-                            onChange={(e) => setEditPrice(e.target.value)}
-                            className="w-28 h-9 px-2.5 rounded border border-[#0284C7] text-sm tabular-nums"
-                          />
-                        ) : (
-                          formatUYU(row.price)
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">
-                        {isEditing ? (
-                          <input
-                            type="number"
-                            min={0}
-                            value={editCostPrice}
-                            onChange={(e) => setEditCostPrice(e.target.value)}
-                            className="w-28 h-9 px-2.5 rounded border border-[#0284C7] text-sm tabular-nums"
-                          />
-                        ) : (
-                          <div>
-                            <span className="font-semibold text-[#52606D]">
-                              {row.costPrice > 0 ? formatUYU(row.costPrice) : '—'}
-                            </span>
-                            {row.costPrice > 0 && (
-                              <p
-                                className={`text-[11px] font-bold ${
-                                  margin >= 0 ? 'text-[#00A650]' : 'text-red-600'
-                                }`}
-                              >
-                                Ganancia: {margin >= 0 ? '+' : ''}
-                                {formatUYU(margin)}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActive(row)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
-                            row.isActive
-                              ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] hover:bg-[#BBF7D0]'
-                              : 'bg-[#F1F5F9] text-[#52606D] border-[#CBD5E1] hover:bg-[#E2E8F0]'
-                          }`}
-                        >
-                          <span
-                            className={`w-2 h-2 rounded-full ${
-                              row.isActive ? 'bg-[#00A650]' : 'bg-[#94A3B8]'
-                            }`}
-                          />
-                          {row.isActive ? 'Activo' : 'Inactivo'}
-                        </button>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        {row.inStore ? (
-                          <Badge variant="success">Ya está en la web</Badge>
-                        ) : (
-                          <Badge variant="warning">Falta cargar en la web</Badge>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                        {isEditing ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => saveEdit(row.id)}
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                              Guardar
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setEditingId(null)}
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="outline"
-                              onClick={() => startEditing(row)}
-                              title="Editar nombre o precio"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="outline"
-                              onClick={() => handleDelete(row.id, row.name)}
-                              title="Eliminar"
-                              className="text-red-600 hover:bg-red-50"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      ) : (
+        <DataTable
+          data={filtered}
+          columns={columns}
+          pageSize={pageSize}
+          emptyMessage="No hay artículos que coincidan con los filtros elegidos."
+        />
+      )}
 
       {/* 5. Optional helper: Store products not yet in owner's simple list */}
       {missingInOwnerList.length > 0 && (

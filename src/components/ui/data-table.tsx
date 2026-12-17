@@ -48,6 +48,10 @@ export function DataTable<TData, TValue>({
     },
   });
 
+  React.useEffect(() => {
+    table.setPageSize(pageSize);
+  }, [pageSize, table]);
+
   const rows = table.getRowModel().rows;
   const pageCount = table.getPageCount();
   const currentPage = table.getState().pagination.pageIndex + 1;
