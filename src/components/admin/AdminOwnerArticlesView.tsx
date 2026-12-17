@@ -52,6 +52,7 @@ type StatusFilter = 'todos' | 'activos' | 'inactivos';
 type WebFilter = 'todos' | 'en-web' | 'faltan';
 type CostFilter = 'todos' | 'con-costo' | 'sin-costo';
 type PriceRangeFilter = 'todos' | 'hasta-2000' | '2000-3500' | 'mas-3500';
+type SessionFilter = 'todos' | 'sin-editar' | 'editados';
 
 export function AdminOwnerArticlesView() {
   const { currentUser, showToast } = useStore();
@@ -75,6 +76,11 @@ export function AdminOwnerArticlesView() {
   const [editName, setEditName] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editCostPrice, setEditCostPrice] = useState('');
+
+  // In-memory session tracking (resets on page reload)
+  const [editedIds, setEditedIds] = useState<Set<string>>(new Set());
+  const [createdIds, setCreatedIds] = useState<Set<string>>(new Set());
+  const [sessionFilter, setSessionFilter] = useState<SessionFilter>('todos');
 
   // Interactive combinable filters
   const [search, setSearch] = useState('');
@@ -135,10 +141,20 @@ export function AdminOwnerArticlesView() {
           isActive: newIsActive,
         }),
       });
-      const data = (await res.json()) as { ok: boolean; message?: string };
+      const data = (await res.json()) as {
+        ok: boolean;
+        message?: string;
+        article?: { id: string };
+      };
       if (!res.ok || !data.ok) {
         showToast(data.message || 'No se pudo agregar el artículo');
         return;
+      }
+
+      if (data.article?.id) {
+        const createdId = data.article.id;
+        setCreatedIds((prev) => new Set(prev).add(createdId));
+        setEditedIds((prev) => new Set(prev).add(createdId));
       }
 
       setNewName('');
@@ -163,6 +179,7 @@ export function AdminOwnerArticlesView() {
         body: JSON.stringify({ isActive: next }),
       });
       if (res.ok) {
+        setEditedIds((prev) => new Set(prev).add(row.id));
         showToast(
           next ? `"${row.name}" marcado como Activo` : `"${row.name}" marcado como Inactivo`
         );
@@ -197,7 +214,8 @@ export function AdminOwnerArticlesView() {
         return;
       }
       setEditingId(null);
-      showToast('Artículo actualizado');
+      setEditedIds((prev) => new Set(prev).add(id));
+      showToast('Artículo actualizado y marcado como editado');
       loadArticles();
     },
     [editCostPrice, editName, editPrice, loadArticles, showToast]
@@ -210,6 +228,11 @@ export function AdminOwnerArticlesView() {
       });
       if (res.ok) {
         setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setEditedIds((prev) => {
           const next = new Set(prev);
           next.delete(id);
           return next;
@@ -249,6 +272,11 @@ export function AdminOwnerArticlesView() {
       });
       const data = (await res.json()) as { ok: boolean; message?: string };
       if (res.ok && data.ok) {
+        setEditedIds((prev) => {
+          const next = new Set(prev);
+          for (const id of ids) next.add(id);
+          return next;
+        });
         showToast(data.message || 'Artículos actualizados');
         setSelectedIds(new Set());
         loadArticles();
@@ -266,8 +294,10 @@ export function AdminOwnerArticlesView() {
     const missingInWeb = articles.filter((a) => a.isActive && !a.inStore).length;
     const inWeb = articles.filter((a) => a.inStore).length;
     const withoutCost = articles.filter((a) => !a.costPrice || a.costPrice <= 0).length;
-    return { total, active, missingInWeb, inWeb, withoutCost };
-  }, [articles]);
+    const editedCount = articles.filter((a) => editedIds.has(a.id)).length;
+    const pendingCount = total - editedCount;
+    return { total, active, missingInWeb, inWeb, withoutCost, editedCount, pendingCount };
+  }, [articles, editedIds]);
 
   const filtered = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
@@ -281,17 +311,29 @@ export function AdminOwnerArticlesView() {
       if (priceRange === 'hasta-2000' && a.price > 2000) return false;
       if (priceRange === '2000-3500' && (a.price < 2000 || a.price > 3500)) return false;
       if (priceRange === 'mas-3500' && a.price <= 3500) return false;
+      if (sessionFilter === 'editados' && !editedIds.has(a.id)) return false;
+      if (sessionFilter === 'sin-editar' && editedIds.has(a.id)) return false;
       if (q && !a.name.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [articles, costFilter, deferredSearch, priceRange, statusFilter, webFilter]);
+  }, [
+    articles,
+    costFilter,
+    deferredSearch,
+    editedIds,
+    priceRange,
+    sessionFilter,
+    statusFilter,
+    webFilter,
+  ]);
 
   const hasActiveFilters =
     search.trim() !== '' ||
     statusFilter !== 'todos' ||
     webFilter !== 'todos' ||
     costFilter !== 'todos' ||
-    priceRange !== 'todos';
+    priceRange !== 'todos' ||
+    sessionFilter !== 'todos';
 
   const resetAllFilters = () => {
     setSearch('');
@@ -299,6 +341,7 @@ export function AdminOwnerArticlesView() {
     setWebFilter('todos');
     setCostFilter('todos');
     setPriceRange('todos');
+    setSessionFilter('todos');
   };
 
   const allFilteredSelected =
@@ -386,6 +429,7 @@ export function AdminOwnerArticlesView() {
               return (
                 <input
                   type="text"
+                  autoFocus
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => {
@@ -397,7 +441,11 @@ export function AdminOwnerArticlesView() {
               );
             }
             return (
-              <span className="font-semibold text-[#0B0D10] block min-w-[180px]">
+              <span
+                onDoubleClick={() => startEditing(row.original)}
+                title="Doble clic para editar rápido"
+                className="font-semibold text-[#0B0D10] block min-w-[180px] cursor-text"
+              >
                 {row.original.name}
               </span>
             );
@@ -424,7 +472,11 @@ export function AdminOwnerArticlesView() {
               );
             }
             return (
-              <span className="font-bold text-[#0B0D10] tabular-nums whitespace-nowrap">
+              <span
+                onDoubleClick={() => startEditing(row.original)}
+                title="Doble clic para editar rápido"
+                className="font-bold text-[#0B0D10] tabular-nums whitespace-nowrap cursor-text"
+              >
                 {formatUYU(row.original.price)}
               </span>
             );
@@ -451,7 +503,11 @@ export function AdminOwnerArticlesView() {
               );
             }
             return (
-              <span className="font-semibold text-[#52606D] tabular-nums whitespace-nowrap">
+              <span
+                onDoubleClick={() => startEditing(row.original)}
+                title="Doble clic para editar rápido"
+                className="font-semibold text-[#52606D] tabular-nums whitespace-nowrap cursor-text"
+              >
                 {row.original.costPrice > 0 ? formatUYU(row.original.costPrice) : 'Sin costo'}
               </span>
             );
@@ -474,6 +530,26 @@ export function AdminOwnerArticlesView() {
               >
                 {margin >= 0 ? '+' : ''}
                 {formatUYU(margin)}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'sessionStatus',
+          accessorFn: (row) => (editedIds.has(row.id) ? 1 : 0),
+          header: 'Revisión',
+          cell: ({ row }) => {
+            const isCreated = createdIds.has(row.original.id);
+            const isEdited = editedIds.has(row.original.id);
+            if (isCreated) {
+              return <Badge variant="default">Nuevo</Badge>;
+            }
+            if (isEdited) {
+              return <Badge variant="success">Editado</Badge>;
+            }
+            return (
+              <span className="text-[11px] font-medium text-[#94A3B8] whitespace-nowrap">
+                Sin editar
               </span>
             );
           },
@@ -562,9 +638,11 @@ export function AdminOwnerArticlesView() {
       ] satisfies LegacyColumnDef<OwnerArticleRow, unknown>[],
     [
       allFilteredSelected,
+      createdIds,
       editCostPrice,
       editName,
       editPrice,
+      editedIds,
       editingId,
       handleDelete,
       handleToggleActive,
@@ -881,6 +959,80 @@ export function AdminOwnerArticlesView() {
         </div>
       )}
 
+      {/* Session Progress Bar (in-memory until page reload) */}
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <span className="font-bold text-[#0B0D10]">
+            Progreso de esta sesión:
+          </span>
+          <span className="tabular-nums text-[#52606D]">
+            <strong className="text-[#00A650]">{stats.editedCount} editados</strong> ·{' '}
+            <strong className="text-[#0B0D10]">{stats.pendingCount} sin editar</strong>
+          </span>
+          <div className="w-28 h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+            <div
+              className="h-full bg-[#00A650] transition-all duration-300"
+              style={{
+                width: `${stats.total > 0 ? Math.round((stats.editedCount / stats.total) * 100) : 0}%`,
+              }}
+            />
+          </div>
+          <span className="text-[11px] text-[#64748B] hidden sm:inline">
+            (Doble clic en nombre, venta o costo para editar rápido)
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSessionFilter('todos')}
+            className={`px-2.5 py-1 rounded-[6px] text-xs font-semibold border transition-colors ${
+              sessionFilter === 'todos'
+                ? 'bg-[#0B0D10] text-white border-[#0B0D10]'
+                : 'bg-white text-[#52606D] border-[#E2E8F0] hover:text-[#0B0D10]'
+            }`}
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            onClick={() => setSessionFilter('sin-editar')}
+            className={`px-2.5 py-1 rounded-[6px] text-xs font-semibold border transition-colors ${
+              sessionFilter === 'sin-editar'
+                ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                : 'bg-white text-[#52606D] border-[#E2E8F0] hover:text-[#0B0D10]'
+            }`}
+          >
+            Sin editar ({stats.pendingCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSessionFilter('editados')}
+            className={`px-2.5 py-1 rounded-[6px] text-xs font-semibold border transition-colors ${
+              sessionFilter === 'editados'
+                ? 'bg-[#00A650] text-white border-[#00A650]'
+                : 'bg-white text-[#52606D] border-[#E2E8F0] hover:text-[#0B0D10]'
+            }`}
+          >
+            Ya editados ({stats.editedCount})
+          </button>
+          {stats.editedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditedIds(new Set());
+                setCreatedIds(new Set());
+                if (sessionFilter !== 'todos') setSessionFilter('todos');
+                showToast('Marcas de edición reiniciadas');
+              }}
+              className="px-2.5 py-1 rounded-[6px] text-xs font-medium text-[#52606D] hover:text-[#0B0D10] underline underline-offset-2"
+            >
+              Reiniciar marcas
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* 4. Interactive Sortable & Paginated TanStack DataTable */}
       {isLoading ? (
         <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-12 text-center text-sm text-[#52606D] flex items-center justify-center gap-2">
@@ -893,6 +1045,15 @@ export function AdminOwnerArticlesView() {
           columns={columns}
           pageSize={pageSize}
           emptyMessage="No hay artículos que coincidan con los filtros elegidos."
+          getRowClassName={(row) => {
+            if (createdIds.has(row.id)) {
+              return 'bg-[#E0F4FD]/45 border-l-[3px] border-l-[#0284C7]';
+            }
+            if (editedIds.has(row.id)) {
+              return 'bg-[#ECFDF5]/70 border-l-[3px] border-l-[#00A650]';
+            }
+            return '';
+          }}
         />
       )}
 

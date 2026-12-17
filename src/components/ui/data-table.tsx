@@ -19,6 +19,7 @@ interface DataTableProps<TData, TValue> {
   pageSize?: number;
   emptyMessage?: string;
   className?: string;
+  getRowClassName?: (row: TData) => string;
 }
 
 export function DataTable<TData, TValue>({
@@ -27,6 +28,7 @@ export function DataTable<TData, TValue>({
   pageSize = 10,
   emptyMessage = 'Sin registros para mostrar.',
   className,
+  getRowClassName,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<{ id: string; desc: boolean }[]>([]);
 
@@ -101,7 +103,10 @@ export function DataTable<TData, TValue>({
                 rows.map((row) => (
                   <tr
                     key={row.id}
-                    className="hover:bg-[#F8FAFC]/80 transition-colors"
+                    className={cn(
+                      'hover:bg-[#F8FAFC]/80 transition-colors',
+                      getRowClassName ? getRowClassName(row.original) : ''
+                    )}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <td key={cell.id} className="px-4 py-3 text-[#0B0D10] align-middle">
