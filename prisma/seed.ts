@@ -186,6 +186,23 @@ async function main() {
 
   await prisma.product.count();
   await prisma.productSizeStock.count();
+
+  const existingOwnerCount = await prisma.ownerArticle.count();
+  if (existingOwnerCount === 0) {
+    const allProducts = await prisma.product.findMany({
+      select: { title: true, price: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (allProducts.length > 0) {
+      await prisma.ownerArticle.createMany({
+        data: allProducts.map((p) => ({
+          name: p.title,
+          price: Math.max(0, Math.round(p.price)),
+          isActive: true,
+        })),
+      });
+    }
+  }
 }
 
 main()

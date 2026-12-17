@@ -441,3 +441,16 @@ model CampaignRegistration {
   @@map("campaign_registrations")
 }
 
+model OwnerArticle {
+  id        String   @id @default(cuid())
+  name      String
+  price     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([isActive, createdAt])
+  @@map("owner_articles")
+}
+
+
