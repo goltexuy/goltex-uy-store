@@ -25,6 +25,7 @@ interface OwnerArticleRow {
   id: string;
   name: string;
   price: number;
+  costPrice: number;
   isActive: boolean;
   createdAt: string;
   inStore: boolean;
@@ -53,9 +54,10 @@ export function AdminOwnerArticlesView() {
   const [isLoading, setIsLoading] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
 
-  // Quick 3-field add form
+  // Quick add form
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
+  const [newCostPrice, setNewCostPrice] = useState('');
   const [newIsActive, setNewIsActive] = useState(true);
   const [isSavingNew, setIsSavingNew] = useState(false);
 
@@ -63,6 +65,7 @@ export function AdminOwnerArticlesView() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editPrice, setEditPrice] = useState('');
+  const [editCostPrice, setEditCostPrice] = useState('');
 
   // Simple filters
   const [search, setSearch] = useState('');
@@ -110,6 +113,7 @@ export function AdminOwnerArticlesView() {
         body: JSON.stringify({
           name: newName.trim(),
           price: Number(newPrice) || 0,
+          costPrice: Number(newCostPrice) || 0,
           isActive: newIsActive,
         }),
       });
@@ -121,6 +125,7 @@ export function AdminOwnerArticlesView() {
 
       setNewName('');
       setNewPrice('');
+      setNewCostPrice('');
       setNewIsActive(true);
       showToast('Artículo agregado a tu lista');
       loadArticles();
@@ -149,6 +154,7 @@ export function AdminOwnerArticlesView() {
     setEditingId(row.id);
     setEditName(row.name);
     setEditPrice(String(row.price));
+    setEditCostPrice(String(row.costPrice ?? 0));
   };
 
   const saveEdit = async (id: string) => {
@@ -158,6 +164,7 @@ export function AdminOwnerArticlesView() {
       body: JSON.stringify({
         name: editName.trim(),
         price: Number(editPrice) || 0,
+        costPrice: Number(editCostPrice) || 0,
       }),
     });
     const data = (await res.json()) as { ok: boolean; message?: string };
@@ -294,7 +301,7 @@ export function AdminOwnerArticlesView() {
             onSubmit={handleAddArticle}
             className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
           >
-            <label className="md:col-span-5 space-y-1 block">
+            <label className="md:col-span-4 space-y-1 block">
               <span className="text-xs font-semibold text-[#52606D]">1. Nombre del artículo *</span>
               <input
                 type="text"
@@ -306,8 +313,8 @@ export function AdminOwnerArticlesView() {
               />
             </label>
 
-            <label className="md:col-span-3 space-y-1 block">
-              <span className="text-xs font-semibold text-[#52606D]">2. Precio ($U) *</span>
+            <label className="md:col-span-2 space-y-1 block">
+              <span className="text-xs font-semibold text-[#52606D]">2. Precio venta ($U) *</span>
               <input
                 type="number"
                 min={0}
@@ -319,8 +326,20 @@ export function AdminOwnerArticlesView() {
               />
             </label>
 
+            <label className="md:col-span-2 space-y-1 block">
+              <span className="text-xs font-semibold text-[#52606D]">3. Precio costo ($U)</span>
+              <input
+                type="number"
+                min={0}
+                value={newCostPrice}
+                onChange={(e) => setNewCostPrice(e.target.value)}
+                placeholder="1200"
+                className="w-full h-11 px-3.5 rounded-[8px] border border-[#CBD5E1] text-sm tabular-nums focus:border-[#0284C7] outline-none"
+              />
+            </label>
+
             <div className="md:col-span-2 space-y-1">
-              <span className="text-xs font-semibold text-[#52606D] block">3. ¿Está activo?</span>
+              <span className="text-xs font-semibold text-[#52606D] block">4. ¿Está activo?</span>
               <button
                 type="button"
                 onClick={() => setNewIsActive((v) => !v)}
@@ -426,7 +445,8 @@ export function AdminOwnerArticlesView() {
               <thead>
                 <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold text-[#52606D]">
                   <th className="px-4 py-3.5">Nombre del artículo</th>
-                  <th className="px-4 py-3.5">Precio ($U)</th>
+                  <th className="px-4 py-3.5">Precio venta ($U)</th>
+                  <th className="px-4 py-3.5">Precio costo ($U)</th>
                   <th className="px-4 py-3.5">Estado (tocar para cambiar)</th>
                   <th className="px-4 py-3.5">Base de datos de la web</th>
                   <th className="px-4 py-3.5 text-right">Acciones</th>
@@ -435,6 +455,7 @@ export function AdminOwnerArticlesView() {
               <tbody className="divide-y divide-[#F1F5F9] text-sm">
                 {filtered.map((row) => {
                   const isEditing = editingId === row.id;
+                  const margin = row.price - (row.costPrice || 0);
                   return (
                     <tr key={row.id} className="hover:bg-[#F8FAFC]/70 transition-colors">
                       <td className="px-4 py-3.5 font-semibold text-[#0B0D10]">
@@ -461,6 +482,34 @@ export function AdminOwnerArticlesView() {
                           />
                         ) : (
                           formatUYU(row.price)
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5 tabular-nums whitespace-nowrap">
+                        {isEditing ? (
+                          <input
+                            type="number"
+                            min={0}
+                            value={editCostPrice}
+                            onChange={(e) => setEditCostPrice(e.target.value)}
+                            className="w-28 h-9 px-2.5 rounded border border-[#0284C7] text-sm tabular-nums"
+                          />
+                        ) : (
+                          <div>
+                            <span className="font-semibold text-[#52606D]">
+                              {row.costPrice > 0 ? formatUYU(row.costPrice) : '—'}
+                            </span>
+                            {row.costPrice > 0 && (
+                              <p
+                                className={`text-[11px] font-bold ${
+                                  margin >= 0 ? 'text-[#00A650]' : 'text-red-600'
+                                }`}
+                              >
+                                Ganancia: {margin >= 0 ? '+' : ''}
+                                {formatUYU(margin)}
+                              </p>
+                            )}
+                          </div>
                         )}
                       </td>
 

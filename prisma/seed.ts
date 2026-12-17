@@ -190,7 +190,7 @@ async function main() {
   const existingOwnerCount = await prisma.ownerArticle.count();
   if (existingOwnerCount === 0) {
     const allProducts = await prisma.product.findMany({
-      select: { title: true, price: true },
+      select: { title: true, price: true, costPrice: true },
       orderBy: { createdAt: 'desc' },
     });
     if (allProducts.length > 0) {
@@ -198,6 +198,7 @@ async function main() {
         data: allProducts.map((p) => ({
           name: p.title,
           price: Math.max(0, Math.round(p.price)),
+          costPrice: Math.max(0, Math.round(p.costPrice)),
           isActive: true,
         })),
       });

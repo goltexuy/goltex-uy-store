@@ -18,7 +18,7 @@ export async function PATCH(
   const { id } = await context.params;
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const data: { name?: string; price?: number; isActive?: boolean } = {};
+    const data: { name?: string; price?: number; costPrice?: number; isActive?: boolean } = {};
 
     if (body.name !== undefined) {
       const cleanName = sanitizeTextInput(String(body.name), 120);
@@ -40,6 +40,17 @@ export async function PATCH(
         );
       }
       data.price = Math.round(parsed);
+    }
+
+    if (body.costPrice !== undefined) {
+      const parsedCost = Number(body.costPrice);
+      if (!Number.isFinite(parsedCost) || parsedCost < 0) {
+        return NextResponse.json(
+          { ok: false, message: 'Ingresá un precio de costo válido en $U.' },
+          { status: 400 }
+        );
+      }
+      data.costPrice = Math.round(parsedCost);
     }
 
     if (body.isActive !== undefined) {

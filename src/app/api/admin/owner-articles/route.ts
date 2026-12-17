@@ -49,6 +49,7 @@ export async function GET() {
       id: art.id,
       name: art.name,
       price: art.price,
+      costPrice: art.costPrice,
       isActive: art.isActive,
       createdAt: art.createdAt.toISOString(),
       updatedAt: art.updatedAt.toISOString(),
@@ -94,7 +95,7 @@ export async function POST(req: Request) {
     if (body.action === 'import-from-store') {
       const [existingArticles, storeProducts] = await Promise.all([
         prisma.ownerArticle.findMany({ select: { name: true } }),
-        prisma.product.findMany({ select: { title: true, team: true, price: true } }),
+        prisma.product.findMany({ select: { title: true, team: true, price: true, costPrice: true } }),
       ]);
 
       const toInsert = storeProducts.filter(
@@ -106,6 +107,7 @@ export async function POST(req: Request) {
           data: toInsert.map((p) => ({
             name: p.title,
             price: Math.max(0, Math.round(p.price)),
+            costPrice: Math.max(0, Math.round(p.costPrice)),
             isActive: true,
           })),
         });
@@ -124,6 +126,8 @@ export async function POST(req: Request) {
     const name = sanitizeTextInput(String(body.name ?? ''), 120);
     const rawPrice = Number(body.price);
     const price = Number.isFinite(rawPrice) ? Math.max(0, Math.round(rawPrice)) : 0;
+    const rawCost = Number(body.costPrice);
+    const costPrice = Number.isFinite(rawCost) ? Math.max(0, Math.round(rawCost)) : 0;
     const isActive = body.isActive !== false;
 
     if (!name) {
@@ -137,6 +141,7 @@ export async function POST(req: Request) {
       data: {
         name,
         price,
+        costPrice,
         isActive,
       },
     });
