@@ -3,10 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart3, Megaphone, Package, ReceiptText, Sparkles } from 'lucide-react';
+import { BarChart3, ClipboardList, Megaphone, Package, ReceiptText, Sparkles } from 'lucide-react';
 
 const ADMIN_TABS = [
   { href: '/admin', label: 'Catálogo y Stock', icon: Package },
+  { href: '/admin/articulos', label: 'Lista Rápida (Dueño)', icon: ClipboardList },
   { href: '/admin/ventas', label: 'Ventas y Compradores', icon: ReceiptText },
   { href: '/admin/dashboard', label: 'Dashboard del Dueño', icon: BarChart3 },
   { href: '/admin/campanas', label: 'Banners y Sorteos', icon: Megaphone },
