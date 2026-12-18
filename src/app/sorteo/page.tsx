@@ -42,8 +42,8 @@ export default async function SorteoPage() {
 
   try {
     const [count, products] = await Promise.all([
-      prisma.giveawayEntry.count({
-        where: { campaignSlug: SORTEO_CONFIG.campaignSlug },
+      prisma.campaignRegistration.count({
+        where: { campaignId: SORTEO_CONFIG.campaignSlug },
       }),
       getActiveProducts(),
     ]);

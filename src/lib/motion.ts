@@ -7,4 +7,4 @@ export const MOTION_DURATION = {
   slow: 0.6,
 } as const;
 
-export const MOTION_EASE = [0.22, 1, 0.36, 1];
+export const MOTION_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';

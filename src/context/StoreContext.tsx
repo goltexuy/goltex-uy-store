@@ -22,7 +22,7 @@ import { sanitizeTextInput } from '../utils/security';
 
 export type SortOption = 'relevancia' | 'menor-precio' | 'mayor-precio' | 'mayor-descuento';
 export type CheckoutStep = 'cart' | 'shipping' | 'payment' | 'review' | 'success';
-export type AppView = 'home' | 'pdp' | 'cart-checkout' | 'orders' | 'auth' | 'account' | 'admin';
+export type AppView = 'home' | 'pdp' | 'cart-checkout' | 'orders' | 'auth' | 'account' | 'admin' | 'sorteo' | 'contacto';
 export type TrackingStage = 0 | 1 | 2 | 3 | 4;
 export type UserRole = 'user' | 'admin';
 
