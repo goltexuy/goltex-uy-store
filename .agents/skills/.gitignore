@@ -1,4 +1,7 @@
 # pnpm
 /dotenv
 /dotenvx
+/getting-started
+/migrate-v8-to-v9
+/table-state
 # pnpm end

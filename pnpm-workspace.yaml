@@ -5,6 +5,8 @@ allowBuilds:
   prisma: true
   protobufjs: true
 permissions:
+  '@tanstack/react-table':
+    skills: [getting-started, migrate-v8-to-v9, table-state]
   dotenv:
     skills: [dotenv, dotenvx]
 skills:
