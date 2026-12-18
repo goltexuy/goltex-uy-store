@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   Menu,
   LayoutGrid,
+  Gift,
+  MessageCircle,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { JerseyCategory } from '../../services/catalogService';
@@ -157,6 +159,38 @@ export function Header() {
               </span>
               <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
             </button>
+
+            <Link
+              href="/sorteo"
+              data-active={activeView === 'sorteo' ? 'true' : 'false'}
+              className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
+                activeView === 'sorteo'
+                  ? 'text-[#0B0D10] font-bold'
+                  : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Gift className="w-4 h-4 shrink-0" />
+                <SplitTextHover text="Sorteo Reyes" staggerMs={14} />
+              </span>
+              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+            </Link>
+
+            <Link
+              href="/contacto"
+              data-active={activeView === 'contacto' ? 'true' : 'false'}
+              className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
+                activeView === 'contacto'
+                  ? 'text-[#0B0D10] font-bold'
+                  : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <SplitTextHover text="Contacto" staggerMs={14} />
+              </span>
+              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+            </Link>
 
             {currentUser ? (
               <>

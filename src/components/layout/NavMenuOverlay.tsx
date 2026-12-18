@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { X, ShoppingCart, Package, User, ShieldCheck, MapPin } from 'lucide-react';
+import { X, ShoppingCart, Package, User, ShieldCheck, MapPin, Gift, MessageCircle } from 'lucide-react';
 import { CATEGORY_LABELS, JerseyCategory } from '../../services/catalogService';
 import { SplitTextHover, NavCurveUnderline } from './SplitTextHover';
 import { StoreUser } from '../../context/StoreContext';
@@ -364,6 +364,42 @@ export function NavMenuOverlay({
                       />
                     )}
                   </button>
+
+                  <Link
+                    href="/sorteo"
+                    onClick={onClose}
+                    className="nav-split-trigger relative overflow-hidden inline-flex items-center gap-1.5 text-white/85 hover:text-[#24B3F0] transition-colors py-1"
+                  >
+                    <Gift className="w-4 h-4 text-[#24B3F0]" />
+                    <SplitTextHover text="Sorteo Reyes" />
+                    {!prefersReducedMotion && (
+                      <motion.span
+                        initial={{ scaleX: 1 }}
+                        animate={{ scaleX: 0 }}
+                        transition={{ duration: 0.45, delay: 0.45, ease: EASE_OUT_EXPO }}
+                        style={{ transformOrigin: 'right center' }}
+                        className="absolute inset-0 bg-[#24B3F0] pointer-events-none"
+                      />
+                    )}
+                  </Link>
+
+                  <Link
+                    href="/contacto"
+                    onClick={onClose}
+                    className="nav-split-trigger relative overflow-hidden inline-flex items-center gap-1.5 text-white/85 hover:text-[#24B3F0] transition-colors py-1"
+                  >
+                    <MessageCircle className="w-4 h-4 text-[#24B3F0]" />
+                    <SplitTextHover text="Contacto" />
+                    {!prefersReducedMotion && (
+                      <motion.span
+                        initial={{ scaleX: 1 }}
+                        animate={{ scaleX: 0 }}
+                        transition={{ duration: 0.45, delay: 0.5, ease: EASE_OUT_EXPO }}
+                        style={{ transformOrigin: 'right center' }}
+                        className="absolute inset-0 bg-[#24B3F0] pointer-events-none"
+                      />
+                    )}
+                  </Link>
 
                   {currentUser ? (
                     <>
