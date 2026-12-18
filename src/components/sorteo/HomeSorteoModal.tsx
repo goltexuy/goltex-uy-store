@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Gift, Sparkles, Trophy, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Gift, Sparkles, Trophy, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { SORTEO_CONFIG } from '@/lib/sorteo';
 import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion';
@@ -262,10 +262,9 @@ export function HomeSorteoModal({
                     <button
                       type="button"
                       onClick={() => setStep('form')}
-                      className="btn-shop-glow flex-1 min-h-12 px-5 rounded-xl bg-primary-container text-on-primary-container font-bold text-sm uppercase tracking-wide inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="btn-shop-glow flex-1 min-h-12 px-5 rounded-xl bg-primary-container text-on-primary-container font-bold text-sm uppercase tracking-wide inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                      <span>Quiero participar</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      Quiero participar
                     </button>
                     <button
                       type="button"

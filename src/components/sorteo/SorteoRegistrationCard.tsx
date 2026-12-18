@@ -344,7 +344,7 @@ export function SorteoRegistrationCard({
                 {participantCount === 1 ? 'persona' : 'personas'}
               </>
             ) : (
-              'Sumate al sorteo de Reyes 2027 · Sin obligación de compra'
+              'Sumate al sorteo de Reyes 2027. Sin obligación de compra.'
             )}
           </p>
         </div>
