@@ -51,10 +51,10 @@ export default async function SorteoPage() {
     featuredProducts = products.slice(0, 3).map((p) => ({
       id: p.id,
       slug: p.slug,
-      title: p.shortName || p.name,
-      team: p.club,
-      priceUYU: p.priceUYU,
-      image: p.image,
+      title: p.title,
+      team: p.team,
+      priceUYU: p.price,
+      image: p.imageUrl ?? p.images?.[0] ?? '',
     }));
   } catch {
     initialCount = SORTEO_CONFIG.baseParticipantsCount;

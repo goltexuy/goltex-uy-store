@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
 import {
   MessageCircle,
   MapPin,
@@ -12,7 +11,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  Whatsapp,
   Mail,
   Phone,
 } from 'lucide-react';
@@ -39,22 +37,76 @@ const TEMAS = [
 export function ContactView() {
   const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [formMessage, setFormMessage] = useState<string>('');
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-    watch,
-    setValue,
-  } = useForm<ContactFormData>({
-    defaultValues: {
-      tema: 'stock',
-      consentimiento: false,
-    },
+  const [formData, setFormData] = useState<ContactFormData>({
+    nombre: '',
+    email: '',
+    whatsapp: '',
+    tema: 'stock',
+    mensaje: '',
+    consentimiento: false,
   });
+  const [errors, setErrors] = useState<Partial<Record<keyof ContactFormData, string>>>({});
+  const [charCount, setCharCount] = useState(0);
 
-  const onSubmit = async (data: ContactFormData) => {
+  const validate = (): boolean => {
+    const next: Partial<Record<keyof ContactFormData, string>> = {};
+    let valid = true;
+
+    if (!formData.nombre.trim()) {
+      next.nombre = '¿Cómo te llamás?';
+      valid = false;
+    } else if (formData.nombre.trim().length < 2) {
+      next.nombre = 'Mínimo 2 caracteres';
+      valid = false;
+    }
+
+    if (!formData.email.trim()) {
+      next.email = 'Necesitamos tu email para responderte';
+      valid = false;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.email.trim())) {
+      next.email = 'Revisá el email: parece que le falta algo';
+      valid = false;
+    }
+
+    if (!formData.whatsapp.trim()) {
+      next.whatsapp = 'Tu WhatsApp para responderte rápido';
+      valid = false;
+    } else {
+      const digits = formData.whatsapp.replace(/\D/g, '');
+      const normalized = digits.startsWith('598') ? digits.slice(3) : digits;
+      const withZero = normalized.length === 8 && normalized.startsWith('9') ? `0${normalized}` : normalized;
+      if (!/^09\d{7}$/.test(withZero)) {
+        next.whatsapp = 'Ese número no parece un celular uruguayo';
+        valid = false;
+      }
+    }
+
+    if (!formData.tema) {
+      next.tema = 'Elegí un tema';
+      valid = false;
+    }
+
+    if (!formData.mensaje.trim()) {
+      next.mensaje = 'Escribinos qué necesitás';
+      valid = false;
+    } else if (formData.mensaje.trim().length < 10) {
+      next.mensaje = 'Contanos un poco más (mín. 10 caracteres)';
+      valid = false;
+    }
+
+    if (!formData.consentimiento) {
+      next.consentimiento = 'Autorizanos a contactarte';
+      valid = false;
+    }
+
+    setErrors(next);
+    return valid;
+  };
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+
     setFormStatus('submitting');
     setFormMessage('');
 
@@ -62,7 +114,7 @@ export function ContactView() {
       const res = await fetch('/api/contacto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(formData),
       });
 
       const result = await res.json();
@@ -73,7 +125,15 @@ export function ContactView() {
 
       setFormStatus('success');
       setFormMessage('¡Mensaje enviado! Te respondemos por WhatsApp o email en breve.');
-      reset();
+      setFormData({
+        nombre: '',
+        email: '',
+        whatsapp: '',
+        tema: 'stock',
+        mensaje: '',
+        consentimiento: false,
+      });
+      setCharCount(0);
     } catch (err) {
       setFormStatus('error');
       setFormMessage(err instanceof Error ? err.message : 'Error inesperado. Probá contactarnos directo por WhatsApp.');
@@ -109,7 +169,7 @@ export function ContactView() {
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2.5 min-h-14 px-8 rounded-xl bg-celeste-primary hover:bg-celeste-deep text-white font-bold text-base transition-colors shadow-lg hover:shadow-xl"
             >
-              <Whatsapp className="w-5 h-5" aria-hidden="true" />
+              <Send className="w-5 h-5" aria-hidden="true" />
               <span>Escribinos por WhatsApp</span>
               <span className="hidden sm:inline" aria-hidden="true">→</span>
             </a>
@@ -159,7 +219,7 @@ export function ContactView() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
+              <form onSubmit={onSubmit} noValidate className="space-y-3.5">
                 <div>
                   <label
                     htmlFor="nombre"
@@ -168,15 +228,13 @@ export function ContactView() {
                     Nombre <span aria-hidden="true">*</span>
                   </label>
                   <input
-                    {...register('nombre', {
-                      required: '¿Cómo te llamás?',
-                      minLength: { value: 2, message: 'Mínimo 2 caracteres' },
-                    })}
                     id="nombre"
                     name="nombre"
                     type="text"
                     autoComplete="name"
                     placeholder="Ej. Martín"
+                    value={formData.nombre}
+                    onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
                     aria-invalid={errors.nombre ? 'true' : 'false'}
                     aria-describedby={errors.nombre ? 'nombre-error' : undefined}
                     className="w-full min-h-12 px-3.5 rounded-xl bg-canvas border border-pitch-mid/20 text-base text-pitch-deep placeholder:text-pitch-mid/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-primary focus:border-celeste-primary transition-colors"
@@ -184,7 +242,7 @@ export function ContactView() {
                   {errors.nombre && (
                     <p id="nombre-error" className="mt-1 text-xs text-red-error flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{errors.nombre.message}</span>
+                      <span>{errors.nombre}</span>
                     </p>
                   )}
                 </div>
@@ -197,13 +255,6 @@ export function ContactView() {
                     Email <span aria-hidden="true">*</span>
                   </label>
                   <input
-                    {...register('email', {
-                      required: 'Necesitamos tu email para responderte',
-                      pattern: {
-                        value: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
-                        message: 'Revisá el email: parece que le falta algo',
-                      },
-                    })}
                     id="email"
                     name="email"
                     type="email"
@@ -213,6 +264,8 @@ export function ContactView() {
                     autoCapitalize="none"
                     spellCheck={false}
                     placeholder="tu@email.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     aria-invalid={errors.email ? 'true' : 'false'}
                     aria-describedby={errors.email ? 'email-error' : undefined}
                     className="w-full min-h-12 px-3.5 rounded-xl bg-canvas border border-pitch-mid/20 text-base text-pitch-deep placeholder:text-pitch-mid/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-primary focus:border-celeste-primary transition-colors"
@@ -220,7 +273,7 @@ export function ContactView() {
                   {errors.email && (
                     <p id="email-error" className="mt-1 text-xs text-red-error flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{errors.email.message}</span>
+                      <span>{errors.email}</span>
                     </p>
                   )}
                 </div>
@@ -243,21 +296,14 @@ export function ContactView() {
                       +598
                     </span>
                     <input
-                      {...register('whatsapp', {
-                        required: 'Tu WhatsApp para responderte rápido',
-                        validate: (value) => {
-                          const digits = value.replace(/\D/g, '');
-                          const normalized = digits.startsWith('598') ? digits.slice(3) : digits;
-                          const withZero = normalized.length === 8 && normalized.startsWith('9') ? `0${normalized}` : normalized;
-                          return /^09\d{7}$/.test(withZero) || 'Ese número no parece un celular uruguayo';
-                        },
-                      })}
                       id="whatsapp"
                       name="whatsapp"
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel-national"
                       placeholder="99 123 456"
+                      value={formData.whatsapp}
+                      onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
                       aria-invalid={errors.whatsapp ? 'true' : 'false'}
                       aria-describedby={`${errors.whatsapp ? 'whatsapp-error ' : ''}whatsapp-help`}
                       className="flex-1 min-w-0 min-h-12 px-3.5 rounded-r-xl bg-canvas border border-pitch-mid/20 text-base text-pitch-deep placeholder:text-pitch-mid/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-primary focus:border-celeste-primary transition-colors"
@@ -266,7 +312,7 @@ export function ContactView() {
                   {errors.whatsapp && (
                     <p id="whatsapp-error" className="mt-1 text-xs text-red-error flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{errors.whatsapp.message}</span>
+                      <span>{errors.whatsapp}</span>
                     </p>
                   )}
                 </div>
@@ -279,9 +325,10 @@ export function ContactView() {
                     Tema <span aria-hidden="true">*</span>
                   </label>
                   <select
-                    {...register('tema', { required: 'Elegí un tema' })}
                     id="tema"
                     name="tema"
+                    value={formData.tema}
+                    onChange={(e) => setFormData({ ...formData, tema: e.target.value })}
                     aria-invalid={errors.tema ? 'true' : 'false'}
                     aria-describedby={errors.tema ? 'tema-error' : undefined}
                     className="w-full min-h-12 px-3.5 rounded-xl bg-canvas border border-pitch-mid/20 text-base text-pitch-deep focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-primary focus:border-celeste-primary transition-colors appearance-none bg-no-repeat bg-right pr-10"
@@ -302,7 +349,7 @@ export function ContactView() {
                   {errors.tema && (
                     <p id="tema-error" className="mt-1 text-xs text-red-error flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{errors.tema.message}</span>
+                      <span>{errors.tema}</span>
                     </p>
                   )}
                 </div>
@@ -315,26 +362,26 @@ export function ContactView() {
                     Mensaje <span aria-hidden="true">*</span>
                   </label>
                   <textarea
-                    {...register('mensaje', {
-                      required: 'Escribinos qué necesitás',
-                      minLength: { value: 10, message: 'Contanos un poco más (mín. 10 caracteres)' },
-                      maxLength: { value: 2000, message: 'Máximo 2000 caracteres' },
-                    })}
                     id="mensaje"
                     name="mensaje"
                     rows={4}
                     placeholder="Ej. Quiero saber si tienen la camiseta de Uruguay talle M, versión jugador..."
+                    value={formData.mensaje}
+                    onChange={(e) => {
+                      setFormData({ ...formData, mensaje: e.target.value });
+                      setCharCount(e.target.value.length);
+                    }}
                     aria-invalid={errors.mensaje ? 'true' : 'false'}
                     aria-describedby={errors.mensaje ? 'mensaje-error' : 'mensaje-help'}
                     className="w-full min-h-[110px] px-3.5 py-3 rounded-xl bg-canvas border border-pitch-mid/20 text-base text-pitch-deep placeholder:text-pitch-mid/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-primary focus:border-celeste-primary transition-colors resize-y"
                   />
                   <p id="mensaje-help" className="mt-1 text-[11px] text-pitch-mid/80 text-right">
-                    <span id="char-count">0</span>/2000
+                    <span id="char-count">{charCount}</span>/2000
                   </p>
                   {errors.mensaje && (
                     <p id="mensaje-error" className="mt-1 text-xs text-red-error flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{errors.mensaje.message}</span>
+                      <span>{errors.mensaje}</span>
                     </p>
                   )}
                 </div>
@@ -343,8 +390,9 @@ export function ContactView() {
                   <div>
                     <label className="min-h-10 flex items-start gap-2.5 py-1.5 text-xs text-pitch-mid cursor-pointer">
                       <input
-                        {...register('consentimiento')}
                         type="checkbox"
+                        checked={formData.consentimiento}
+                        onChange={(e) => setFormData({ ...formData, consentimiento: e.target.checked })}
                         className="mt-0.5 w-5 h-5 rounded border-pitch-mid/30 accent-celeste-primary shrink-0"
                       />
                       <span>
@@ -357,7 +405,7 @@ export function ContactView() {
                     {errors.consentimiento && (
                       <p className="mt-1 text-xs text-red-error flex items-center gap-1">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>{errors.consentimiento.message}</span>
+                        <span>{errors.consentimiento}</span>
                       </p>
                     )}
                   </div>
@@ -365,10 +413,10 @@ export function ContactView() {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={formStatus === 'submitting'}
                   className="w-full min-h-12 rounded-xl bg-celeste-primary hover:bg-celeste-deep text-white font-bold text-base transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
                 >
-                  {isSubmitting ? (
+                  {formStatus === 'submitting' ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                       <span>Enviando…</span>
@@ -409,7 +457,7 @@ export function ContactView() {
             className="group rounded-2xl bg-surface border border-pitch-mid/10 p-6 space-y-3 hover:border-celeste-primary/50 hover:shadow-card-hover transition-all"
           >
             <div className="w-12 h-12 rounded-xl bg-celeste-primary/15 border border-celeste-primary/35 flex items-center justify-center group-hover:bg-celeste-primary group-hover:border-celeste-primary transition-colors">
-              <Whatsapp className="w-6 h-6 text-celeste-primary group-hover:text-white transition-colors" aria-hidden="true" />
+              <Send className="w-6 h-6 text-celeste-primary group-hover:text-white transition-colors" aria-hidden="true" />
             </div>
             <h3 className="font-display text-xl font-bold uppercase text-pitch-deep">
               WhatsApp Directo
@@ -490,7 +538,7 @@ export function ContactView() {
               a: 'Lunes a sábados de 9:00 a 19:00 (hora Uruguay). Domingos y feriados cerramos.',
             },
             {
-              icon: Phone,
+              icon: PhoneCall,
               q: '¿Puedo pagar contra entrega?',
               a: 'Solo coordinado previa por WhatsApp. Aceptamos transferencia, Mercado Pago y efectivo.',
             },

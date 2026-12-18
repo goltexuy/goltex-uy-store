@@ -131,6 +131,10 @@ export async function loadCatalogProducts(): Promise<JerseyProduct[]> {
   return (rows as unknown as ProductWithRelations[]).map(mapProductToDto);
 }
 
+export async function getActiveProducts(): Promise<JerseyProduct[]> {
+  return getCatalogProducts();
+}
+
 export async function getCatalogProducts(): Promise<JerseyProduct[]> {
   try {
     return await loadCatalogProducts();

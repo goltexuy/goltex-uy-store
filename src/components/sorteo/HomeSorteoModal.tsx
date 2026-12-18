@@ -2,9 +2,9 @@
 
 import React, { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { useSession } from 'next-auth/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Gift, Sparkles, Trophy, X } from 'lucide-react';
+import { useStore } from '@/context/StoreContext';
 import { SORTEO_CONFIG } from '@/lib/sorteo';
 import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion';
 import { SorteoRegistrationCard } from './SorteoRegistrationCard';
@@ -53,7 +53,7 @@ export function HomeSorteoModal({
   sorteoCount: number;
   sorteoClosed: boolean;
 }) {
-  const { status } = useSession();
+  const { currentUser } = useStore();
   const shouldReduceMotion = useReducedMotion();
   const [step, setStep] = useState<'intro' | 'form'>('intro');
 
@@ -66,7 +66,7 @@ export function HomeSorteoModal({
 
   const isOpen =
     !sorteoClosed &&
-    status === 'unauthenticated' &&
+    !currentUser &&
     !isRegistered &&
     !isDismissed;
 
