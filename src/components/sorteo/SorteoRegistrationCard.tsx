@@ -373,7 +373,7 @@ export function SorteoRegistrationCard({
             <div className="w-12 h-12 rounded-full bg-status-valid/15 border border-status-valid/40 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7 text-status-valid" aria-hidden="true" />
             </div>
-            <p className="text-xs font-bold uppercase tracking-widest text-primary-container">
+            <p className="text-xs font-bold uppercase tracking-tight text-primary-container">
               {registered.alreadyRegistered
                 ? 'Ya estabas inscripto/a'
                 : '¡Inscripción confirmada!'}

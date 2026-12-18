@@ -141,7 +141,7 @@ export function HomeSorteoModal({
                 <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary-container/15 border border-primary-container/35 text-primary shrink-0">
                   <Gift className="w-4 h-4" aria-hidden="true" />
                 </span>
-                <span className="text-xs font-bold uppercase tracking-wider text-primary truncate">
+                <span className="text-xs font-bold uppercase tracking-tight text-primary truncate">
                   Sorteo Oficial · <span translate="no">Goltex.uy</span>
                 </span>
               </div>
@@ -161,13 +161,13 @@ export function HomeSorteoModal({
               {step === 'intro' ? (
                 <div className="space-y-5">
                   <div className="space-y-2">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-container/15 border border-primary-container/30 text-[11px] font-bold uppercase tracking-wider text-primary">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-container/15 border border-primary-container/30 text-[11px] font-bold uppercase tracking-tight text-primary">
                       <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Gratis · Sin obligación de compra</span>
                     </div>
                     <h2
                       id="home-sorteo-modal-title"
-                      className="font-display text-3xl sm:text-4xl font-bold uppercase text-text-primary leading-[0.95] text-balance"
+                      className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-text-primary leading-[0.95] text-balance"
                     >
                       Ganate una camiseta a elección
                     </h2>
@@ -186,7 +186,7 @@ export function HomeSorteoModal({
 
                   {/* Para qué registrarse */}
                   <div className="rounded-xl bg-surface-container border border-border-subtle p-4 space-y-2.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-text-primary flex items-center gap-1.5">
+                    <p className="text-xs font-bold uppercase tracking-tight text-text-primary flex items-center gap-1.5">
                       <Trophy className="w-4 h-4 text-primary-container shrink-0" aria-hidden="true" />
                       <span>¿Para qué registrarte?</span>
                     </p>
@@ -218,7 +218,7 @@ export function HomeSorteoModal({
 
                   {/* Cómo registrarse */}
                   <div className="space-y-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+                    <p className="text-xs font-bold uppercase tracking-tight text-text-secondary">
                       ¿Cómo participar en 30 segundos?
                     </p>
                     <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -262,7 +262,7 @@ export function HomeSorteoModal({
                     <button
                       type="button"
                       onClick={() => setStep('form')}
-                      className="btn-shop-glow flex-1 min-h-12 px-5 rounded-xl bg-primary-container text-on-primary-container font-bold text-sm uppercase tracking-wide inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="btn-shop-glow flex-1 min-h-12 px-5 rounded-xl bg-primary-container text-on-primary-container font-bold text-sm uppercase tracking-tight inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       Quiero participar
                     </button>
@@ -298,7 +298,7 @@ export function HomeSorteoModal({
                     <button
                       type="button"
                       onClick={() => setStep('intro')}
-                      className="inline-flex items-center gap-1.5 min-h-10 px-2.5 -ml-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-text-secondary hover:text-text-primary hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                      className="inline-flex items-center gap-1.5 min-h-10 px-2.5 -ml-2.5 rounded-lg text-xs font-bold uppercase tracking-tight text-text-secondary hover:text-text-primary hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
                     >
                       <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                       <span>Volver</span>
