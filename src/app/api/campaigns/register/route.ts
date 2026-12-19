@@ -62,6 +62,16 @@ export async function POST(req: Request) {
       );
     }
 
+    // Generar referral code único
+    const generateReferralCode = () => {
+      const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 8; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    };
+
     const registration = await prisma.campaignRegistration.create({
       data: {
         campaignId,
@@ -71,6 +81,18 @@ export async function POST(req: Request) {
         instagram,
         department,
         notes,
+        referralCode: generateReferralCode(),
+        referredByCode: null,
+        favorito: null,
+        consentimiento: true,
+        consentAt: new Date(),
+        mayor18: true,
+        ipHash: null,
+        uaHash: null,
+        utmCampaign: null,
+        utmMedium: null,
+        utmSource: null,
+        utmContent: null,
       },
     });
 

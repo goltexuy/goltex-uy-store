@@ -44,14 +44,15 @@ model User {
   passwordHash       String            @default("")
   mustChangePassword Boolean           @default(false)
   role               UserRole          @default(USER)
-  phone         String
-  documentId    String?
-  department    String            @default("Montevideo")
-  locality      String            @default("")
-  streetAddress String            @default("")
-  postalCode    String            @default("")
-  createdAt     DateTime          @default(now()) @db.Timestamptz(6)
-  updatedAt     DateTime          @updatedAt @db.Timestamptz(6)
+  phone              String
+  documentId         String?
+  docCi              String?           @unique
+  department         String            @default("Montevideo")
+  locality           String            @default("")
+  streetAddress      String            @default("")
+  postalCode         String            @default("")
+  createdAt          DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(6)
 
   orders        Order[]
   favorites     Favorite[]
@@ -423,22 +424,56 @@ model SiteCampaign {
 }
 
 model CampaignRegistration {
-  id         String       @id @default(cuid())
-  campaignId String
-  name       String
-  email      String
-  phone      String       @default("")
-  instagram  String       @default("")
-  department String       @default("Montevideo")
-  notes      String       @default("")
-  isWinner   Boolean      @default(false)
-  createdAt  DateTime     @default(now()) @db.Timestamptz(6)
+  id             String       @id @default(cuid())
+  campaignId     String
+  name           String
+  email          String
+  phone          String       @default("")
+  instagram      String       @default("")
+  department     String       @default("Montevideo")
+  notes          String       @default("")
+  isWinner       Boolean      @default(false)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+
+  // Campos extendidos para datos históricos
+  referralCode    String   @unique(map: "campaign_registrations_referral_code_key")
+  referredByCode  String?
+  favorito        String?
+  consentimiento  Boolean  @default(true)
+  consentAt       DateTime @db.Timestamptz(6)
+  mayor18         Boolean  @default(true)
+  ipHash          String?
+  uaHash          String?
+  utmCampaign     String?
+  utmContent      String?
+  utmMedium       String?
+  utmSource       String?
 
   campaign   SiteCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 
   @@unique([campaignId, email])
   @@index([campaignId, createdAt])
+  @@index([campaignId, referralCode])
+  @@index([referredByCode])
   @@map("campaign_registrations")
+}
+
+model NewsletterSubscriber {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String
+  whatsapp       String?
+  favorito       String?
+  origen         String
+  consentimiento Boolean  @default(true)
+  consentAt      DateTime @db.Timestamptz(6)
+  unsubscribedAt DateTime? @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([origen])
+  @@index([consentimiento])
+  @@map("newsletter_subscribers")
 }
 
 model OwnerArticle {
