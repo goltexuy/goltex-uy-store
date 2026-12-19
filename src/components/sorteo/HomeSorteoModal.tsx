@@ -277,7 +277,7 @@ export function HomeSorteoModal({
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-text-secondary border-t border-border-subtle/60">
                     <Link
-                      href="/login"
+                      href="/ingresar"
                       onClick={handleSkip}
                       className="hover:text-text-primary underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
                     >

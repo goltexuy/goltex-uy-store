@@ -220,8 +220,8 @@ export default function SorteoBasesPage() {
             </a>
             . Para mensajes de WhatsApp alcanza con responder &ldquo;BAJA&rdquo;. Este tratamiento se
             rige por la Ley N.º 18.331 de Protección de Datos Personales de Uruguay y nuestra{' '}
-            <Link href="/privacidad" className="text-primary-container hover:underline">
-              Política de Privacidad
+            <Link href="/contacto" className="text-sky-700 hover:underline">
+              canal de contacto
             </Link>
             .
           </li>

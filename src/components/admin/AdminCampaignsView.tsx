@@ -20,7 +20,13 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { HeroBannerDto, SiteCampaignDto } from '../../lib/campaigns';
+import { sanitizeImageUrl } from '../../utils/security';
 import { Badge } from '../ui/badge';
+
+function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
@@ -220,12 +226,19 @@ export function AdminCampaignsView() {
   };
 
   const deleteBanner = async (id: string) => {
-    const res = await fetch(`/api/admin/banners/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok) {
-      showToast('Banner eliminado');
-      loadAll();
+    if (!window.confirm('¿Eliminar este banner de forma permanente?')) return;
+    try {
+      const res = await fetch(`/api/admin/banners/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        showToast('Banner eliminado');
+        loadAll();
+      } else {
+        showToast('No pudimos eliminar el banner');
+      }
+    } catch {
+      showToast('Error de conexión al eliminar el banner');
     }
   };
 
@@ -320,12 +333,19 @@ export function AdminCampaignsView() {
   };
 
   const deleteCampaign = async (id: string) => {
-    const res = await fetch(`/api/admin/campaigns/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    if (res.ok) {
-      showToast('Campaña eliminada');
-      loadAll();
+    if (!window.confirm('¿Eliminar esta campaña y sus datos asociados?')) return;
+    try {
+      const res = await fetch(`/api/admin/campaigns/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        showToast('Campaña eliminada');
+        loadAll();
+      } else {
+        showToast('No pudimos eliminar la campaña');
+      }
+    } catch {
+      showToast('Error de conexión al eliminar la campaña');
     }
   };
 
@@ -376,11 +396,11 @@ export function AdminCampaignsView() {
     const rows = registrations
       .map((r) =>
         [
-          `"${r.name.replace(/"/g, '""')}"`,
-          `"${r.email}"`,
-          `"${r.phone}"`,
-          `"${r.instagram}"`,
-          `"${r.department}"`,
+          csvCell(r.name),
+          csvCell(r.email),
+          csvCell(r.phone),
+          csvCell(r.instagram),
+          csvCell(r.department),
           r.isWinner ? 'SI' : 'NO',
           new Date(r.createdAt).toLocaleDateString('es-UY'),
         ].join(',')
@@ -453,11 +473,13 @@ export function AdminCampaignsView() {
                 {banners.map((b) => (
                   <Card key={b.id} className="overflow-hidden">
                     <div className="relative h-40 bg-[#0B0D10]">
-                      <img
-                        src={b.imageUrl}
-                        alt={b.headline}
-                        className="w-full h-full object-cover opacity-80"
-                      />
+                      {sanitizeImageUrl(b.imageUrl) && (
+                        <img
+                          src={sanitizeImageUrl(b.imageUrl)}
+                          alt={b.headline}
+                          className="w-full h-full object-cover opacity-80"
+                        />
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                       <div className="absolute top-3 left-3 flex items-center gap-2">
                         <Badge variant={b.isActive ? 'success' : 'outline'}>
@@ -613,9 +635,9 @@ export function AdminCampaignsView() {
                       {c.subtitle && <CardDescription>{c.subtitle}</CardDescription>}
                     </CardHeader>
                     <CardContent className="flex flex-col sm:flex-row gap-4 items-start">
-                      {c.imageUrl && (
+                      {c.imageUrl && sanitizeImageUrl(c.imageUrl) && (
                         <img
-                          src={c.imageUrl}
+                          src={sanitizeImageUrl(c.imageUrl)}
                           alt={c.title}
                           className="w-28 h-20 object-cover rounded-[6px] border border-[#E2E8F0] shrink-0"
                         />

@@ -196,7 +196,7 @@ export function SorteoView({
                 </h2>
                 {hasRegistered && (
                   <Link
-                    href="/catalogo"
+                    href="/#catalogo-camisetas"
                     className="min-h-10 inline-flex items-center text-xs sm:text-sm font-semibold text-primary-container hover:underline shrink-0"
                   >
                     Ver todo el catálogo →

@@ -9,6 +9,7 @@ import { useStore } from '../../context/StoreContext';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
+import { sanitizeImageUrl, sanitizeInternalRedirect } from '../../utils/security';
 
 interface SiteCampaignOverlayProps {
   campaigns: SiteCampaignDto[];
@@ -155,7 +156,7 @@ export function SiteCampaignOverlay({ campaigns }: SiteCampaignOverlayProps) {
               )}
               {activeAlert.ctaUrl && (
                 <Link
-                  href={activeAlert.ctaUrl}
+                  href={sanitizeInternalRedirect(activeAlert.ctaUrl)}
                   className="text-[#24B3F0] font-bold underline underline-offset-2 hover:text-white shrink-0"
                 >
                   {activeAlert.ctaLabel || 'Ver más'}
@@ -193,11 +194,12 @@ export function SiteCampaignOverlay({ campaigns }: SiteCampaignOverlayProps) {
       {/* 3. Modal / Raffle Registration Dialog */}
       {activeModal && (
         <Dialog open={modalOpen} onOpenChange={handleCloseModal}>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto p-0 overflow-hidden">
-            {activeModal.imageUrl && (
+          <DialogContent className="max-w-lg max-h-[90dvh] flex flex-col p-0 overflow-hidden">
+            <div className="overflow-y-auto flex-1">
+            {activeModal.imageUrl && sanitizeImageUrl(activeModal.imageUrl) && (
               <div className="relative h-44 sm:h-52 w-full bg-[#0B0D10]">
                 <img
-                  src={activeModal.imageUrl}
+                  src={sanitizeImageUrl(activeModal.imageUrl)}
                   alt={activeModal.title}
                   className="w-full h-full object-cover"
                 />
@@ -335,7 +337,10 @@ export function SiteCampaignOverlay({ campaigns }: SiteCampaignOverlayProps) {
                   </Button>
                   {activeModal.ctaUrl ? (
                     <Button asChild variant="celeste">
-                      <Link href={activeModal.ctaUrl} onClick={() => handleCloseModal(false)}>
+                      <Link
+                        href={sanitizeInternalRedirect(activeModal.ctaUrl)}
+                        onClick={() => handleCloseModal(false)}
+                      >
                         {activeModal.ctaLabel || 'Ver más'}
                       </Link>
                     </Button>
@@ -346,6 +351,7 @@ export function SiteCampaignOverlay({ campaigns }: SiteCampaignOverlayProps) {
                   )}
                 </div>
               )}
+            </div>
             </div>
           </DialogContent>
         </Dialog>

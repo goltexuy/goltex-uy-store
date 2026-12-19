@@ -1,6 +1,7 @@
 // ./src/app/producto/[slug]/page.tsx
 import type { Metadata } from 'next';
-import { getCatalogProducts, getProductBySlug } from '../../../lib/products';
+import { notFound } from 'next/navigation';
+import { getProductBySlug } from '../../../lib/products';
 import { ProductDetailView } from '../../../components/producto';
 import { formatUYU } from '../../../utils/formatters';
 
@@ -10,17 +11,18 @@ interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  const products = await getCatalogProducts();
-  return products.map((product) => ({
-    slug: product.slug,
-  }));
+function safeDecodeSlug(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const decodedSlug = decodeURIComponent(slug);
-  const product = await getProductBySlug(decodedSlug);
+  const decodedSlug = safeDecodeSlug(slug);
+  const product = decodedSlug ? await getProductBySlug(decodedSlug) : null;
 
   if (!product) {
     return {
@@ -45,8 +47,14 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const decodedSlug = decodeURIComponent(slug);
+  const decodedSlug = safeDecodeSlug(slug);
+  if (!decodedSlug) {
+    notFound();
+  }
   const initialProduct = await getProductBySlug(decodedSlug);
+  if (!initialProduct) {
+    notFound();
+  }
 
   return <ProductDetailView slug={decodedSlug} initialProduct={initialProduct} />;
 }

@@ -71,6 +71,7 @@ export function AdminView() {
   const [editingProduct, setEditingProduct] = useState<JerseyProduct | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [formError, setFormError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const isAdmin = currentUser?.role === 'admin';
@@ -161,8 +162,8 @@ export function AdminView() {
       setFormError(data.message || 'No pudimos guardar el producto en la base de datos.');
       return false;
     } catch {
-      saveProduct(payload);
-      return true;
+      setFormError('Error de conexión al guardar el producto en la base de datos.');
+      return false;
     }
   };
 
@@ -179,8 +180,12 @@ export function AdminView() {
       specs: product.specs.map((s) => ({ ...s })),
       questions: [],
     };
-    await persistProductToDb(copy);
-    showToast('Camiseta duplicada en la base de datos');
+    const ok = await persistProductToDb(copy);
+    if (ok) {
+      showToast('Camiseta duplicada en la base de datos');
+    } else {
+      showToast('No pudimos duplicar la camiseta');
+    }
   };
 
   const handleDelete = async (productId: string) => {
@@ -190,9 +195,13 @@ export function AdminView() {
       });
       if (res.ok) {
         setDbProducts((prev) => (prev ? prev.filter((p) => p.id !== productId) : prev));
+        deleteProduct(productId);
+        showToast('Camiseta eliminada del catálogo');
+      } else {
+        showToast('No pudimos eliminar la camiseta del servidor');
       }
-    } finally {
-      deleteProduct(productId);
+    } catch {
+      showToast('Error de conexión al eliminar la camiseta');
     }
   };
 
@@ -238,10 +247,13 @@ export function AdminView() {
       specs: editingProduct.specs.filter((s) => s.label.trim() && s.value.trim()),
     };
 
+    if (isSaving) return;
+    setIsSaving(true);
     const ok = await persistProductToDb(payload);
+    setIsSaving(false);
     if (ok) {
       setEditingProduct(null);
-      showToast('Producto guardado en Prisma Postgres');
+      showToast('Producto guardado en el catálogo');
     }
   };
 
@@ -353,6 +365,7 @@ export function AdminView() {
         <AdminProductModal
           product={editingProduct}
           isCreatingNew={isCreatingNew}
+          isSaving={isSaving}
           formError={formError}
           onChange={setEditingProduct}
           onSave={handleSaveDraft}

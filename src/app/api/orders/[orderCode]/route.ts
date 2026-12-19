@@ -21,6 +21,12 @@ export async function PATCH(
     if (!user) {
       return NextResponse.json({ ok: false, message: 'Sesión no iniciada.' }, { status: 401 });
     }
+    if (user.role !== UserRole.ADMIN) {
+      return NextResponse.json(
+        { ok: false, message: 'Solo un administrador puede actualizar el seguimiento.' },
+        { status: 403 }
+      );
+    }
 
     const { orderCode } = await context.params;
     const body = (await req.json()) as {
@@ -34,45 +40,45 @@ export async function PATCH(
       reset?: boolean;
     };
 
-    const nextStage = Math.round(Number(body.trackingStage));
-    if (Number.isNaN(nextStage) || nextStage < 0 || nextStage > 4) {
+    if (
+      typeof body.trackingStage !== 'number' ||
+      !Number.isInteger(body.trackingStage) ||
+      body.trackingStage < 0 ||
+      body.trackingStage > 4
+    ) {
       return NextResponse.json(
         { ok: false, message: 'Etapa de seguimiento inválida.' },
         { status: 400 }
       );
     }
+    const nextStage = body.trackingStage;
 
     const order = await prisma.order.findUnique({ where: { orderCode } });
     if (!order) {
       return NextResponse.json({ ok: false, message: 'Orden no encontrada.' }, { status: 404 });
     }
 
-    if (user.role !== UserRole.ADMIN && order.userId !== user.id) {
-      return NextResponse.json(
-        { ok: false, message: 'No tenés permiso para modificar este pedido.' },
-        { status: 403 }
-      );
-    }
+    await prisma.$transaction(async (tx) => {
+      if (body.reset) {
+        await tx.trackingEvent.deleteMany({
+          where: { orderId: order.id, stage: { gt: 1 } },
+        });
+      } else if (body.event) {
+        await tx.trackingEvent.create({
+          data: {
+            orderId: order.id,
+            stage: nextStage,
+            title: sanitizeTextInput(body.event.title || '', 140),
+            location: sanitizeTextInput(body.event.location || '', 120),
+            detail: sanitizeTextInput(body.event.detail || '', 300),
+          },
+        });
+      }
 
-    if (body.reset) {
-      await prisma.trackingEvent.deleteMany({
-        where: { orderId: order.id, stage: { gt: 1 } },
+      await tx.order.update({
+        where: { id: order.id },
+        data: { trackingStage: nextStage },
       });
-    } else if (body.event) {
-      await prisma.trackingEvent.create({
-        data: {
-          orderId: order.id,
-          stage: nextStage,
-          title: sanitizeTextInput(body.event.title || '', 140),
-          location: sanitizeTextInput(body.event.location || '', 120),
-          detail: sanitizeTextInput(body.event.detail || '', 300),
-        },
-      });
-    }
-
-    await prisma.order.update({
-      where: { id: order.id },
-      data: { trackingStage: nextStage },
     });
 
     return NextResponse.json({ ok: true });

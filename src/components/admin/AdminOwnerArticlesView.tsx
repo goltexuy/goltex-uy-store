@@ -223,22 +223,29 @@ export function AdminOwnerArticlesView() {
 
   const handleDelete = useCallback(
     async (id: string, name: string) => {
-      const res = await fetch(`/api/admin/owner-articles/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        setSelectedIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
+      if (!window.confirm(`¿Eliminar "${name}" de tu lista?`)) return;
+      try {
+        const res = await fetch(`/api/admin/owner-articles/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
         });
-        setEditedIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-        showToast(`"${name}" eliminado de tu lista`);
-        loadArticles();
+        if (res.ok) {
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          setEditedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          showToast(`"${name}" eliminado de tu lista`);
+          loadArticles();
+        } else {
+          showToast('No pudimos eliminar el artículo');
+        }
+      } catch {
+        showToast('Error de conexión al eliminar el artículo');
       }
     },
     [loadArticles, showToast]
@@ -371,11 +378,15 @@ export function AdminOwnerArticlesView() {
   const exportCsv = (rowsToExport: OwnerArticleRow[]) => {
     if (rowsToExport.length === 0) return;
     const header = 'Nombre,Precio Venta ($U),Precio Costo ($U),Ganancia ($U),Estado,En Tienda Web\n';
+    const csvCell = (value: string) => {
+      const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const lines = rowsToExport
       .map((r) => {
         const margin = r.costPrice > 0 ? r.price - r.costPrice : 0;
         return [
-          `"${r.name.replace(/"/g, '""')}"`,
+          csvCell(r.name),
           r.price,
           r.costPrice,
           margin,

@@ -8,6 +8,8 @@ interface JerseyImageProps {
   alt: string;
   sizes?: string;
   className?: string;
+  width?: number;
+  height?: number;
 }
 
 export function JerseyImage({
@@ -15,7 +17,10 @@ export function JerseyImage({
   alt,
   sizes,
   className,
+  width,
+  height,
 }: JerseyImageProps) {
+  const useFill = width === undefined || height === undefined;
   return (
     <Image
       src={src}
@@ -25,6 +30,7 @@ export function JerseyImage({
       loading="lazy"
       decoding="async"
       priority={false}
+      {...(useFill ? { fill: true } : { width, height })}
     />
   );
 }

@@ -1,11 +1,20 @@
 // ./src/app/api/orders/route.ts
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { JerseySize, Prisma, ShippingMethod } from '@prisma/client';
 import { prisma } from '../../../lib/prisma';
 import { getSessionUserId } from '../../../lib/auth';
 import { checkRateLimit, verifySameOrigin } from '../../../lib/rateLimit';
 import { ALL_SIZES, PERSONALIZATION_FEE, URUGUAY_DEPARTMENTS } from '../../../services/catalogService';
+import { calculateShippingOptions } from '../../../utils/formatters';
 import { sanitizeTextInput } from '../../../utils/security';
+
+class OutOfStockError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OutOfStockError';
+  }
+}
 
 type OrderWithRelations = Prisma.OrderGetPayload<{
   include: {
@@ -153,8 +162,28 @@ export async function POST(req: Request) {
     }
 
     const validSizes = new Set<string>(ALL_SIZES);
+    const requestedProductIds = Array.from(
+      new Set(
+        rawItems
+          .map((item) => (typeof item.productId === 'string' ? item.productId.trim() : ''))
+          .filter(Boolean)
+      )
+    );
+    if (requestedProductIds.length === 0) {
+      return NextResponse.json(
+        { ok: false, message: 'Cada artículo del pedido debe referenciar un producto válido.' },
+        { status: 400 }
+      );
+    }
+
+    const dbProducts = await prisma.product.findMany({
+      where: { id: { in: requestedProductIds } },
+      include: { sizes: true },
+    });
+    const productById = new Map(dbProducts.map((p) => [p.id, p]));
+
     const normalizedItems: {
-      productId: string | null;
+      productId: string;
       title: string;
       team: string;
       size: JerseySize;
@@ -172,33 +201,28 @@ export async function POST(req: Request) {
         );
       }
 
-      let resolvedPrice = Math.max(0, Math.round(Number(item.unitPrice) || 0));
-      let resolvedTitle = (item.title || '').trim() || 'Camiseta GOLTEX.uy';
-      let resolvedTeam = (item.team || '').trim() || 'GOLTEX.uy';
-      let verifiedProductId: string | null = null;
-
-      if (item.productId) {
-        const dbProduct = await prisma.product.findUnique({
-          where: { id: item.productId },
-          include: { sizes: true },
-        });
-        if (dbProduct) {
-          verifiedProductId = dbProduct.id;
-          resolvedTitle = dbProduct.title;
-          resolvedTeam = dbProduct.team;
-          const customFee = item.customLabel?.trim() ? PERSONALIZATION_FEE : 0;
-          resolvedPrice = dbProduct.price + customFee;
-        }
+      const productId = typeof item.productId === 'string' ? item.productId.trim() : '';
+      const dbProduct = productId ? productById.get(productId) : undefined;
+      if (!dbProduct || dbProduct.price <= 0) {
+        return NextResponse.json(
+          { ok: false, message: 'Uno de los productos del pedido no está disponible.' },
+          { status: 400 }
+        );
       }
 
+      const safeCustomLabel = item.customLabel
+        ? sanitizeTextInput(item.customLabel, 60) || null
+        : null;
+      const customFee = safeCustomLabel ? PERSONALIZATION_FEE : 0;
+
       normalizedItems.push({
-        productId: verifiedProductId,
-        title: resolvedTitle,
-        team: resolvedTeam,
+        productId: dbProduct.id,
+        title: dbProduct.title,
+        team: dbProduct.team,
         size: item.size as JerseySize,
         quantity: qty,
-        unitPrice: resolvedPrice,
-        customLabel: item.customLabel?.trim() || null,
+        unitPrice: dbProduct.price + customFee,
+        customLabel: safeCustomLabel,
       });
     }
 
@@ -212,42 +236,53 @@ export async function POST(req: Request) {
     const couponPercent = COUPON_RATES[normalizedCoupon] ?? 0;
     const safeDiscount =
       couponPercent > 0 ? Math.round((computedSubtotal * couponPercent) / 100) : 0;
-    const safeShippingCost = Math.max(0, Math.round(Number(body.shippingCost) || 0));
-    const computedTotal = Math.max(0, computedSubtotal - safeDiscount + safeShippingCost);
 
-    const shippingTitle = sanitizeTextInput(body.shippingTitle || 'Envío estándar', 100) || 'Envío estándar';
+    const shippingTitle =
+      sanitizeTextInput(body.shippingTitle || 'Envío estándar', 100) || 'Envío estándar';
     const isPickup = shippingTitle.toLowerCase().includes('retirar');
+    const isExpress = Boolean(body.isFull);
     const resolvedShippingMethod = isPickup
       ? ShippingMethod.RETIRO_SUCURSAL
-      : body.isFull
+      : isExpress
       ? ShippingMethod.DOMICILIO_EXPRESS
       : ShippingMethod.DOMICILIO_ESTANDAR;
 
-    const rawCode = sanitizeTextInput(body.orderCode || '', 24).toUpperCase();
-    const orderCode =
-      /^[A-Z0-9-]{4,24}$/.test(rawCode)
-        ? rawCode
-        : `UY-${Math.floor(100000 + Math.random() * 900000)}`;
+    const shippingOptions = calculateShippingOptions(
+      department,
+      Math.max(0, computedSubtotal - safeDiscount)
+    );
+    const chosenOption =
+      shippingOptions.find((opt) =>
+        isPickup
+          ? opt.id === 'retiro-sucursal'
+          : isExpress
+          ? opt.id === 'domicilio-express'
+          : opt.id === 'domicilio-estandar'
+      ) ?? shippingOptions[0];
+    const safeShippingCost = chosenOption ? chosenOption.cost : 0;
+    const computedTotal = Math.max(0, computedSubtotal - safeDiscount + safeShippingCost);
+
+    const orderCode = `UY-${crypto.randomInt(100000, 1_000_000)}`;
 
     const created = await prisma.$transaction(async (tx) => {
       const order = await tx.order.create({
         data: {
           orderCode,
-          trackingCode: body.trackingCode ? sanitizeTextInput(body.trackingCode, 40) : null,
-          trackingStage: Math.max(0, Math.min(4, Math.round(body.trackingStage ?? 1))),
+          trackingCode: null,
+          trackingStage: 1,
           userId: userId ?? null,
-          isFull: Boolean(body.isFull),
-          courierName: body.courierName ? sanitizeTextInput(body.courierName, 80) : null,
+          isFull: isExpress,
+          courierName: isPickup ? 'Retiro en punto GOLTEX.uy' : 'Agencia / Envío Full GOLTEX.uy',
           customerName,
           department,
           postalCode: body.postalCode ? sanitizeTextInput(body.postalCode, 12) : null,
           address,
           shippingMethod: resolvedShippingMethod,
-          shippingTitle,
-          shippingEta: sanitizeTextInput(body.shippingEta || '24 a 48 hs hábiles', 80) || '24 a 48 hs hábiles',
+          shippingTitle: chosenOption?.title || shippingTitle,
+          shippingEta: chosenOption?.eta || '24 a 48 hs hábiles',
           shippingCost: safeShippingCost,
           paymentMethod: sanitizeTextInput(body.paymentMethod || 'Tarjeta', 120) || 'Tarjeta',
-          installments: Math.max(1, Math.min(12, Math.round(body.installments ?? 1))),
+          installments: Math.max(1, Math.min(12, Math.round(Number(body.installments) || 1))),
           couponCode: normalizedCoupon || null,
           subtotal: computedSubtotal,
           discountAmount: safeDiscount,
@@ -257,12 +292,16 @@ export async function POST(req: Request) {
             create: normalizedItems,
           },
           trackingEvents: {
-            create: (Array.isArray(body.trackingEvents) ? body.trackingEvents.slice(0, 10) : []).map((ev) => ({
-              stage: Math.max(0, Math.min(4, Math.round(Number(ev.stage) || 0))),
-              title: sanitizeTextInput(ev.title || '', 140),
-              location: sanitizeTextInput(ev.location || '', 120),
-              detail: sanitizeTextInput(ev.detail || '', 300),
-            })),
+            create: [
+              {
+                stage: 1,
+                title: 'Pedido recibido en GOLTEX.uy',
+                location: department,
+                detail: isPickup
+                  ? 'Confirmamos tu compra y estamos preparando tu pedido para retiro.'
+                  : 'Confirmamos tu compra y estamos preparando tu paquete para despacho.',
+              },
+            ],
           },
         },
         include: {
@@ -272,8 +311,7 @@ export async function POST(req: Request) {
       });
 
       for (const item of normalizedItems) {
-        if (!item.productId) continue;
-        await tx.productSizeStock.updateMany({
+        const stockUpdate = await tx.productSizeStock.updateMany({
           where: {
             productId: item.productId,
             size: item.size,
@@ -281,6 +319,11 @@ export async function POST(req: Request) {
           },
           data: { stock: { decrement: item.quantity } },
         });
+        if (stockUpdate.count !== 1) {
+          throw new OutOfStockError(
+            `Sin stock suficiente para "${item.title}" en talle ${item.size}.`
+          );
+        }
         await tx.product.update({
           where: { id: item.productId },
           data: { soldCount: { increment: item.quantity } },
@@ -294,9 +337,12 @@ export async function POST(req: Request) {
       ok: true,
       order: mapOrderToDto(created as unknown as OrderWithRelations),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof OutOfStockError) {
+      return NextResponse.json({ ok: false, message: err.message }, { status: 409 });
+    }
     return NextResponse.json(
-      { ok: false, message: 'No pudimos guardar el pedido en Prisma Postgres.' },
+      { ok: false, message: 'No pudimos guardar el pedido en este momento.' },
       { status: 500 }
     );
   }

@@ -41,6 +41,7 @@ export function slugify(input: string): string {
 interface AdminProductModalProps {
   product: JerseyProduct;
   isCreatingNew: boolean;
+  isSaving?: boolean;
   formError: string;
   onChange: (next: JerseyProduct) => void;
   onSave: (e: React.FormEvent) => void;
@@ -50,6 +51,7 @@ interface AdminProductModalProps {
 export function AdminProductModal({
   product,
   isCreatingNew,
+  isSaving = false,
   formError,
   onChange,
   onSave,
@@ -779,7 +781,10 @@ export function AdminProductModal({
           </div>
 
           {formError && (
-            <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2">
+            <p
+              role="alert"
+              className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2"
+            >
               {formError}
             </p>
           )}
@@ -787,17 +792,23 @@ export function AdminProductModal({
           <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-3">
             <button
               type="button"
+              disabled={isSaving}
               onClick={onCancel}
-              className="px-4 py-2 rounded-[6px] border border-[#CBD5E1] text-sm font-semibold text-[#334155] hover:bg-[#F8FAFC]"
+              className="px-4 py-2 rounded-[6px] border border-[#CBD5E1] text-sm font-semibold text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-60"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm font-semibold transition-colors"
+              disabled={isSaving}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
             >
-              <Save className="w-4 h-4" />
-              {isCreatingNew ? 'Publicar camiseta' : 'Guardar cambios'}
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {isSaving
+                ? 'Guardando...'
+                : isCreatingNew
+                ? 'Publicar camiseta'
+                : 'Guardar cambios'}
             </button>
           </div>
         </form>

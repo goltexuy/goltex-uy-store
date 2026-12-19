@@ -30,7 +30,7 @@ export interface StoreUser {
   id: string;
   name: string;
   email: string;
-  password: string;
+  password?: string;
   role: UserRole;
   phone: string;
   documentId?: string;
@@ -395,7 +395,13 @@ export function StoreProvider({
 
   const selectedProduct = useMemo(() => {
     if (!pathname.startsWith('/producto/')) return null;
-    const slug = decodeURIComponent(pathname.slice('/producto/'.length).split('/')[0] || '');
+    const rawSlug = pathname.slice('/producto/'.length).split('/')[0] || '';
+    let slug = rawSlug;
+    try {
+      slug = decodeURIComponent(rawSlug);
+    } catch {
+      return null;
+    }
     return catalog.find((p) => p.slug === slug) ?? null;
   }, [pathname, catalog]);
 
@@ -486,13 +492,13 @@ export function StoreProvider({
 
   const toggleFavorite = useCallback(
     (productId: string) => {
-      setFavorites((prev) => {
-        const exists = prev.includes(productId);
-        showToast(exists ? 'Quitaste la camiseta de favoritos' : 'Guardaste la camiseta en favoritos');
-        return exists ? prev.filter((id) => id !== productId) : [productId, ...prev];
-      });
+      const exists = favorites.includes(productId);
+      setFavorites((prev) =>
+        prev.includes(productId) ? prev.filter((id) => id !== productId) : [productId, ...prev]
+      );
+      showToast(exists ? 'Quitaste la camiseta de favoritos' : 'Guardaste la camiseta en favoritos');
     },
-    [setFavorites, showToast]
+    [favorites, setFavorites, showToast]
   );
 
   const addToCart = useCallback(
@@ -657,61 +663,64 @@ export function StoreProvider({
 
   const advanceOrderTracking = useCallback(
     (orderCode: string) => {
-      setOrderHistory((prev) =>
-        prev.map((rawOrder) => {
-          if (rawOrder.orderCode !== orderCode) return rawOrder;
-          const order = normalizeOrderTracking(rawOrder);
-          if (order.trackingStage >= 4) return order;
-          const nextStage = (order.trackingStage + 1) as TrackingStage;
-          const isPickup = order.shippingTitle.toLowerCase().includes('retirar');
-          const nextEvent = buildTrackingEventForStage(
-            nextStage,
-            order.department,
-            order.address,
-            isPickup
-          );
-          fetch(`/api/orders/${encodeURIComponent(orderCode)}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ trackingStage: nextStage, event: nextEvent }),
-          }).catch(() => {});
-
-          return {
-            ...order,
-            trackingStage: nextStage,
-            trackingEvents: [...order.trackingEvents, nextEvent],
-          };
-        })
+      const rawOrder = orderHistory.find((o) => o.orderCode === orderCode);
+      if (!rawOrder) return;
+      const order = normalizeOrderTracking(rawOrder);
+      if (order.trackingStage >= 4) return;
+      const nextStage = (order.trackingStage + 1) as TrackingStage;
+      const isPickup = order.shippingTitle.toLowerCase().includes('retirar');
+      const nextEvent = buildTrackingEventForStage(
+        nextStage,
+        order.department,
+        order.address,
+        isPickup
       );
+      setOrderHistory((prev) =>
+        prev.map((o) =>
+          o.orderCode === orderCode
+            ? {
+                ...normalizeOrderTracking(o),
+                trackingStage: nextStage,
+                trackingEvents: [...normalizeOrderTracking(o).trackingEvents, nextEvent],
+              }
+            : o
+        )
+      );
+      fetch(`/api/orders/${encodeURIComponent(orderCode)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackingStage: nextStage, event: nextEvent }),
+      }).catch(() => {});
     },
-    [setOrderHistory]
+    [orderHistory, setOrderHistory]
   );
 
   const resetOrderTracking = useCallback(
     (orderCode: string) => {
+      const rawOrder = orderHistory.find((o) => o.orderCode === orderCode);
+      if (!rawOrder) return;
+      const order = normalizeOrderTracking(rawOrder);
+      const isPickup = order.shippingTitle.toLowerCase().includes('retirar');
+      const resetEvent = buildTrackingEventForStage(0, order.department, order.address, isPickup);
       setOrderHistory((prev) =>
-        prev.map((rawOrder) => {
-          if (rawOrder.orderCode !== orderCode) return rawOrder;
-          const order = normalizeOrderTracking(rawOrder);
-          const isPickup = order.shippingTitle.toLowerCase().includes('retirar');
-          fetch(`/api/orders/${encodeURIComponent(orderCode)}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ trackingStage: 0, reset: true }),
-          }).catch(() => {});
-
-          return {
-            ...order,
-            trackingStage: 0 as TrackingStage,
-            trackingEvents: [
-              buildTrackingEventForStage(0, order.department, order.address, isPickup),
-            ],
-          };
-        })
+        prev.map((o) =>
+          o.orderCode === orderCode
+            ? {
+                ...normalizeOrderTracking(o),
+                trackingStage: 0 as TrackingStage,
+                trackingEvents: [resetEvent],
+              }
+            : o
+        )
       );
+      fetch(`/api/orders/${encodeURIComponent(orderCode)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackingStage: 0, reset: true }),
+      }).catch(() => {});
       showToast('Seguimiento reiniciado al inicio del despacho');
     },
-    [setOrderHistory, showToast]
+    [orderHistory, setOrderHistory, showToast]
   );
 
   const createDemoOrder = useCallback(() => {
@@ -825,19 +834,11 @@ export function StoreProvider({
   }, [showToast]);
 
   const loginUser = useCallback(
-    (email: string, password: string) => {
-      const normalizedEmail = email.trim().toLowerCase();
-      const matched = users.find((u) => u.email.toLowerCase() === normalizedEmail);
-      if (!matched || matched.password !== password) {
-        return { ok: false, message: 'Email o contraseña incorrectos. Verificá tus datos.' };
-      }
-      setSessionEmail(matched.email);
-      if (matched.department) setDepartment(matched.department);
-      if (matched.postalCode) setPostalCode(matched.postalCode);
-      showToast(`¡Hola, ${matched.name.split(' ')[0]}! Sesión iniciada en GOLTEX.uy`);
-      return { ok: true, message: 'Sesión iniciada correctamente.', user: matched };
-    },
-    [users, setSessionEmail, setDepartment, setPostalCode, showToast]
+    (_email: string, _password: string) => ({
+      ok: false,
+      message: 'Usá el inicio de sesión verificado por el servidor.',
+    }),
+    []
   );
 
   const refreshOrdersFromServer = useCallback(() => {
@@ -905,16 +906,15 @@ export function StoreProvider({
           return { ok: true, message: 'Sesión iniciada correctamente.', user: synced };
         }
 
-        if (res.status === 404) {
-          return loginUser(email, password);
-        }
-
         return { ok: false, message: data.message || 'Correo o contraseña incorrectos.' };
       } catch {
-        return loginUser(email, password);
+        return {
+          ok: false,
+          message: 'No pudimos conectar con el servidor. Intentá nuevamente en unos segundos.',
+        };
       }
     },
-    [syncAuthenticatedUser, loginUser]
+    [syncAuthenticatedUser]
   );
 
   const setupInitialPassword = useCallback(
@@ -1001,10 +1001,13 @@ export function StoreProvider({
         const synced = syncAuthenticatedUser(data.user);
         return { ok: true, message: 'Cuenta creada con éxito.', user: synced };
       } catch {
-        return registerUser(payload);
+        return {
+          ok: false,
+          message: 'No pudimos conectar con el servidor para crear tu cuenta.',
+        };
       }
     },
-    [syncAuthenticatedUser, registerUser]
+    [syncAuthenticatedUser]
   );
 
   const logoutUser = useCallback(() => {
@@ -1060,27 +1063,33 @@ export function StoreProvider({
   useEffect(() => {
     if (initialProducts.length > 0) {
       setCatalog(initialProducts);
-    } else {
-      fetch('/api/products', { cache: 'no-store' })
-        .then((r) => r.json())
-        .then((data: { ok: boolean; products?: JerseyProduct[] }) => {
-          if (data.ok && data.products) setCatalog(data.products);
-        })
-        .catch(() => {});
+      return;
     }
+    const controller = new AbortController();
+    fetch('/api/products', { cache: 'no-store', signal: controller.signal })
+      .then((r) => r.json())
+      .then((data: { ok: boolean; products?: JerseyProduct[] }) => {
+        if (!controller.signal.aborted && data.ok && data.products) {
+          setCatalog(data.products);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [initialProducts]);
 
-    fetch('/api/auth/me', { cache: 'no-store' })
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/auth/me', { cache: 'no-store', signal: controller.signal })
       .then((r) => r.json())
       .then((data: { ok: boolean; user?: Omit<StoreUser, 'password'> | null }) => {
+        if (controller.signal.aborted) return;
         if (data.ok && data.user) {
-          const dto = { ...data.user, password: '' };
+          const dto: StoreUser = { ...data.user };
           setUsers((prev) => {
             const exists = prev.some((u) => u.email.toLowerCase() === dto.email.toLowerCase());
             return exists
               ? prev.map((u) =>
-                  u.email.toLowerCase() === dto.email.toLowerCase()
-                    ? { ...u, ...dto, password: '' }
-                    : u
+                  u.email.toLowerCase() === dto.email.toLowerCase() ? { ...u, ...dto } : u
                 )
               : [dto, ...prev];
           });
@@ -1091,15 +1100,17 @@ export function StoreProvider({
       })
       .catch(() => {});
 
-    fetch('/api/orders', { cache: 'no-store' })
+    fetch('/api/orders', { cache: 'no-store', signal: controller.signal })
       .then((r) => r.json())
       .then((data: { ok: boolean; orders?: CompletedOrder[] }) => {
-        if (data.ok && data.orders && data.orders.length > 0) {
+        if (controller.signal.aborted) return;
+        if (data.ok && Array.isArray(data.orders)) {
           setOrderHistory(data.orders.map((o) => normalizeOrderTracking(o)));
         }
       })
       .catch(() => {});
-  }, [initialProducts]);
+    return () => controller.abort();
+  }, [setUsers, setSessionEmail, setOrderHistory]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

@@ -1,14 +1,14 @@
 // ./src/hooks/useLocalStorage.ts
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 
 export function useLocalStorage<T>(
   key: string,
   initialValue: T
 ): [T, React.Dispatch<React.SetStateAction<T>>] {
   const [storedValue, setStoredValue] = useState<T>(initialValue);
-  const isHydratedRef = useRef(false);
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -19,18 +19,18 @@ export function useLocalStorage<T>(
     } catch {
       // Ignore storage errors during hydration
     } finally {
-      isHydratedRef.current = true;
+      setHydratedKey(key);
     }
   }, [key]);
 
   useEffect(() => {
-    if (!isHydratedRef.current) return;
+    if (hydratedKey !== key) return;
     try {
       window.localStorage.setItem(key, JSON.stringify(storedValue));
     } catch {
       // Ignore storage quota or private browsing errors
     }
-  }, [key, storedValue]);
+  }, [key, storedValue, hydratedKey]);
 
   return [storedValue, setStoredValue];
 }

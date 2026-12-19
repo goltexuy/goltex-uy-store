@@ -164,35 +164,6 @@ export function AuthView() {
               </li>
             </ul>
           </div>
-
-          <div className="bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.12)] p-5 space-y-3">
-            <p className="text-xs font-semibold text-[#0B0D10]">Acceso rápido para probar perfiles</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleLogin('cliente@goltex.uy', 'goltex2026')}
-                className="w-full px-4 py-2.5 rounded-[6px] bg-[#E0F4FD] hover:bg-[#CBEBFC] text-[#0369A1] text-xs font-semibold text-left flex items-center justify-between transition-colors"
-              >
-                <span>
-                  <span className="block font-bold">Ingresar como Cliente</span>
-                  <span className="text-[11px] opacity-85">cliente@goltex.uy · goltex2026</span>
-                </span>
-                <UserCheck className="w-4 h-4 shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleLogin('admin@goltex.uy', 'admin2026')}
-                className="w-full px-4 py-2.5 rounded-[6px] bg-[#0B0D10] hover:bg-[#1E293B] text-white text-xs font-semibold text-left flex items-center justify-between transition-colors"
-              >
-                <span>
-                  <span className="block font-bold text-[#24B3F0]">Ingresar como Administrador</span>
-                  <span className="text-[11px] text-white/80">admin@goltex.uy · admin2026</span>
-                </span>
-                <ShieldCheck className="w-4 h-4 text-[#24B3F0] shrink-0" />
-              </button>
-            </div>
-          </div>
         </div>
 
         <div className="lg:col-span-7 bg-white rounded-[8px] shadow-[0_1px_2px_rgba(0,0,0,0.12)] overflow-hidden">

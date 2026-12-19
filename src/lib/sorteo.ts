@@ -1,5 +1,6 @@
 // ./src/lib/sorteo.ts
 // Sorteo Reyes 2027 configuration and helpers for Goltex.uy
+import crypto from 'node:crypto';
 
 export const SORTEO_CONFIG = {
   campaignSlug: 'sorteo-reyes-2027',
@@ -65,20 +66,20 @@ const KNOWN_VALID_DOMAINS = new Set([
 ]);
 
 function levenshtein(a: string, b: string): number {
-  const m: number[][] = Array.from({ length: b.length + 1 }, (_, i) => [i]);
-  for (let j = 0; j <= a.length; j += 1) {
+  const m: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 0; j <= b.length; j += 1) {
     m[0][j] = j;
   }
   for (let i = 1; i <= a.length; i += 1) {
     for (let j = 1; j <= b.length; j += 1) {
       m[i][j] = Math.min(
-        m[i - 1][j - 1] + (b[i - 1] === a[j - 1] ? 0 : 1),
+        m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
         m[i][j - 1] + 1,
         m[i - 1][j] + 1
       );
     }
   }
-  return m[b.length][a.length];
+  return m[a.length][b.length];
 }
 
 /**
@@ -116,8 +117,6 @@ export function suggestEmailTypo(email: string): string | null {
   }
   return null;
 }
-
-import crypto from 'node:crypto';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 

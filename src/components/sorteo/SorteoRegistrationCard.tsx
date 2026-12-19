@@ -463,7 +463,7 @@ export function SorteoRegistrationCard({
               Compartir por WhatsApp (+1 chance)
             </a>
             <Link
-              href="/catalogo"
+              href="/#catalogo-camisetas"
               className="w-full min-h-11 rounded-xl bg-pitch-deep hover:bg-surface-container-high border border-border-subtle text-text-primary font-semibold text-xs sm:text-sm flex items-center justify-center transition-colors"
             >
               Explorar catálogo de Goltex.uy →

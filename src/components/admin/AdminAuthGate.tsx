@@ -29,13 +29,9 @@ export function AdminAuthGate({
   const currentUser = currentUserProp !== undefined ? currentUserProp : store.currentUser;
   const onLogin = onLoginProp ?? store.authenticateWithServer;
   const onSetupPassword = onSetupPasswordProp ?? store.setupInitialPassword;
-  const onDemoAdminLogin =
-    onDemoAdminLoginProp ??
-    (async () => {
-      await store.authenticateWithServer('admin@goltex.uy', 'admin2026');
-    });
+  const onDemoAdminLogin = onDemoAdminLoginProp;
 
-  const [adminEmail, setAdminEmail] = useState('profematiasprestes@gmail.com');
+  const [adminEmail, setAdminEmail] = useState('');
   const [adminPass, setAdminPass] = useState('');
   const [isSetupMode, setIsSetupMode] = useState(false);
   const [newPass, setNewPass] = useState('');
@@ -168,7 +164,10 @@ export function AdminAuthGate({
           )}
 
           {adminLoginErr && (
-            <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2">
+            <p
+              role="alert"
+              className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2"
+            >
               {adminLoginErr}
             </p>
           )}
@@ -182,11 +181,12 @@ export function AdminAuthGate({
               {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {isSetupMode ? 'Guardar contraseña e ingresar' : 'Ingresar al panel'}
             </button>
-            {!isSetupMode && (
+            {!isSetupMode && onDemoAdminLogin && (
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={onDemoAdminLogin}
-                className="h-10 px-4 rounded-[6px] bg-[#0B0D10] hover:bg-[#1E293B] text-[#24B3F0] text-xs font-semibold transition-colors whitespace-nowrap"
+                className="h-10 px-4 rounded-[6px] bg-[#0B0D10] hover:bg-[#1E293B] disabled:opacity-70 text-[#24B3F0] text-xs font-semibold transition-colors whitespace-nowrap"
               >
                 Acceso demo Admin
               </button>

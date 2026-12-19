@@ -1,4 +1,5 @@
 // ./src/app/api/auth/setup-password/route.ts
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
 import {
@@ -8,6 +9,15 @@ import {
   toAuthUserDto,
 } from '../../../../lib/auth';
 import { checkRateLimit, verifySameOrigin } from '../../../../lib/rateLimit';
+
+function verifySetupToken(provided: string): boolean {
+  const expected = process.env.ADMIN_SETUP_TOKEN?.trim() || '';
+  if (!expected || !provided) return false;
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export async function POST(req: Request) {
   try {
@@ -21,14 +31,27 @@ export async function POST(req: Request) {
       email?: string;
       newPassword?: string;
       confirmPassword?: string;
+      setupToken?: string;
     };
     const email = (body.email || '').trim().toLowerCase().slice(0, 120);
     const newPassword = body.newPassword || '';
     const confirmPassword = body.confirmPassword || '';
+    const setupToken = (body.setupToken || '').trim();
 
-    if (!email || newPassword.length < 6 || newPassword.length > 128) {
+    if (!verifySetupToken(setupToken)) {
       return NextResponse.json(
-        { ok: false, message: 'La nueva contraseña debe tener entre 6 y 128 caracteres.' },
+        {
+          ok: false,
+          message:
+            'La configuración inicial de contraseña requiere un token válido de activación.',
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!email || newPassword.length < 8 || newPassword.length > 128) {
+      return NextResponse.json(
+        { ok: false, message: 'La nueva contraseña debe tener entre 8 y 128 caracteres.' },
         { status: 400 }
       );
     }
@@ -40,28 +63,34 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
-      return NextResponse.json(
-        { ok: false, message: 'Cuenta no encontrada.' },
-        { status: 404 }
-      );
-    }
-
-    if (!user.mustChangePassword && user.passwordHash !== '') {
-      return NextResponse.json(
-        { ok: false, message: 'Esta cuenta ya tiene una contraseña configurada.' },
-        { status: 409 }
-      );
-    }
-
-    const updated = await prisma.user.update({
-      where: { email },
+    const updatedCount = await prisma.user.updateMany({
+      where: {
+        email,
+        OR: [{ mustChangePassword: true }, { passwordHash: '' }],
+      },
       data: {
         passwordHash: hashPassword(newPassword),
         mustChangePassword: false,
       },
     });
+
+    if (updatedCount.count === 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message: 'No es posible configurar la contraseña para esta cuenta.',
+        },
+        { status: 409 }
+      );
+    }
+
+    const updated = await prisma.user.findUnique({ where: { email } });
+    if (!updated) {
+      return NextResponse.json(
+        { ok: false, message: 'Cuenta no encontrada.' },
+        { status: 404 }
+      );
+    }
 
     const dto = toAuthUserDto(updated);
     const token = signSessionToken(dto);

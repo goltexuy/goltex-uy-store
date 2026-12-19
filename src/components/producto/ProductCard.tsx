@@ -41,19 +41,9 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <motion.article
-      onClick={() => openProduct(product.id)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openProduct(product.id);
-        }
-      }}
       whileHover={{ y: -3 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      tabIndex={0}
-      role="button"
-      aria-label={`Ver detalles de ${product.title}`}
-      className="group bg-white rounded-[8px] border border-[#E2E8F0]/80 hover:border-[#24B3F0]/50 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-colors duration-200 flex flex-col overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0284C7]"
+      className="relative group bg-white rounded-[8px] border border-[#E2E8F0]/80 hover:border-[#24B3F0]/50 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-colors duration-200 flex flex-col overflow-hidden"
     >
       {/* Product Photo Container */}
       <div className="relative aspect-[4/3] w-full bg-white border-b border-[#F1F5F9] overflow-hidden">
@@ -64,9 +54,10 @@ export function ProductCard({ product }: ProductCardProps) {
           whileTap={{ scale: 0.82 }}
           onClick={handleFavoriteClick}
           aria-label={isFav ? 'Quitar de favoritos' : 'Agregar a favoritos'}
-          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-sm border border-[#E2E8F0]/70 flex items-center justify-center transition-colors ${
+          className={`relative z-10 float-right m-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-sm border border-[#E2E8F0]/70 flex items-center justify-center transition-colors ${
             isFav ? 'text-[#0284C7]' : 'text-[#52606D] hover:text-[#0284C7]'
           }`}
+          style={{ position: 'absolute', top: 0, right: 0 }}
         >
           <Heart className={`w-4 h-4 transition-transform duration-200 ${isFav ? 'fill-[#24B3F0] scale-110' : ''}`} />
         </motion.button>
@@ -79,7 +70,13 @@ export function ProductCard({ product }: ProductCardProps) {
         </p>
 
         <h3 className="text-[14px] font-normal text-[#0B0D10] leading-[1.35] line-clamp-2 min-h-[38px] group-hover:text-[#0284C7] transition-colors">
-          {product.title}
+          <button
+            type="button"
+            onClick={() => openProduct(product.id)}
+            className="text-left focus-visible:outline-none after:absolute after:inset-0 cursor-pointer"
+          >
+            {product.title}
+          </button>
         </h3>
 
         {/* Pricing Block */}
@@ -144,7 +141,7 @@ export function ProductCard({ product }: ProductCardProps) {
               type="button"
               onClick={handleQuickAdd}
               aria-label={`Agregar ${product.team} al carrito`}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[5px] bg-[#E0F4FD] hover:bg-[#0284C7] text-[#0369A1] hover:text-white text-[11px] font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap shrink-0"
+              className="relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-[5px] bg-[#E0F4FD] hover:bg-[#0284C7] text-[#0369A1] hover:text-white text-[11px] font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap shrink-0"
             >
               <ShoppingCart className="w-3 h-3" />
               <span>Agregar</span>

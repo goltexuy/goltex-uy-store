@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { HERO_SLIDES, JerseyCategory } from '../../services/catalogService';
 import { HeroBannerDto } from '../../lib/campaigns';
 import { useStore } from '../../context/StoreContext';
+import { sanitizeInternalRedirect } from '../../utils/security';
 
 interface HeroCarouselProps {
   initialBanners?: HeroBannerDto[];
@@ -70,7 +71,7 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
 
   const handleCtaClick = () => {
     if (activeSlide.targetUrl) {
-      router.push(activeSlide.targetUrl);
+      router.push(sanitizeInternalRedirect(activeSlide.targetUrl));
       return;
     }
     setOnlyFullShipping(false);

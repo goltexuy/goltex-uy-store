@@ -37,13 +37,13 @@ export async function POST(req: Request) {
     }
 
     if (user.mustChangePassword || user.passwordHash === '') {
-      return NextResponse.json({
-        ok: false,
-        requiresPasswordSetup: true,
-        email: user.email,
-        name: user.name,
-        message: 'Es tu primer ingreso. Definí una contraseña nueva para activar tu cuenta.',
-      });
+      return NextResponse.json(
+        {
+          ok: false,
+          message: 'Correo o contraseña incorrectos.',
+        },
+        { status: 401 }
+      );
     }
 
     if (!password || !verifyPassword(password, user.passwordHash)) {
