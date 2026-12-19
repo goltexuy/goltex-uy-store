@@ -58,10 +58,15 @@ export function CatalogHero({
         ? products
         : products.filter((p) => p.category === activeCategory);
 
+    const hasWorkingLocalImage = (p: JerseyProduct) => {
+      const url = p.imageUrl || p.images?.[0] || '';
+      return Boolean(url) && !url.startsWith('/api/blob/');
+    };
+
     return [...pool]
       .sort((a, b) => {
-        const hasImgA = a.imageUrl || (a.images && a.images.length > 0) ? 1 : 0;
-        const hasImgB = b.imageUrl || (b.images && b.images.length > 0) ? 1 : 0;
+        const hasImgA = hasWorkingLocalImage(a) ? 1 : 0;
+        const hasImgB = hasWorkingLocalImage(b) ? 1 : 0;
         const scoreA = hasImgA * 4 + (a.featured ? 2 : 0) + (a.dealOfDay ? 1 : 0);
         const scoreB = hasImgB * 4 + (b.featured ? 2 : 0) + (b.dealOfDay ? 1 : 0);
         return scoreB - scoreA || b.soldCount - a.soldCount;
