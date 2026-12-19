@@ -77,6 +77,7 @@ export function CartCheckoutView() {
   const [cardCvv, setCardCvv] = useState('');
   const [debitBank, setDebitBank] = useState('BROU');
   const [cashNetwork, setCashNetwork] = useState<'Abitab' | 'RedPagos'>('Abitab');
+  const [installments, setInstallments] = useState(1);
   const [paymentError, setPaymentError] = useState('');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
@@ -323,6 +324,7 @@ export function CartCheckoutView() {
                 cardHolder={cardHolder}
                 cardExpiry={cardExpiry}
                 cardCvv={cardCvv}
+                installments={installments}
                 debitBank={debitBank}
                 cashNetwork={cashNetwork}
                 cardBrand={cardBrand}
@@ -346,6 +348,7 @@ export function CartCheckoutView() {
                   setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
                 }}
                 onChangeCardCvv={setCardCvv}
+                onChangeInstallments={setInstallments}
                 onChangeDebitBank={setDebitBank}
                 onChangeCashNetwork={setCashNetwork}
                 onBackToShipping={() => setCheckoutStep('shipping')}

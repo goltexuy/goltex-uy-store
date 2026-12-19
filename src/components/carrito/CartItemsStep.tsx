@@ -13,6 +13,7 @@ import {
   sanitizeDigits,
   ShippingMethodId,
   ShippingOption,
+  formatPersonalizationLabel,
 } from '../../utils/formatters';
 import { JerseyVisual } from '../producto/JerseyVisual';
 import { ShippingMethodSelector } from './ShippingMethodSelector';

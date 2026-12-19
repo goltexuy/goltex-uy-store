@@ -138,3 +138,75 @@ export function PromoDualBanners() {
     </section>
   );
 }
+
+interface WideBannerConfig {
+  id: string;
+  kicker: string;
+  headline: string;
+  subheadline: string;
+  ctaLabel: string;
+  category: JerseyCategory;
+  imageUrl: string;
+  imageAlt: string;
+  accentColor: string;
+}
+
+const WIDE_BANNER: WideBannerConfig = {
+  id: 'promo-wide-celeste',
+  kicker: 'GOLTEX.uy · Envío gratis desde $U 4.000',
+  headline: 'CAMISETAS DE FÚTBOL CON ENTREGA A TODO EL URUGUAY',
+  subheadline: 'Versión Jugador, Hincha y Retro. Stock en Montevideo · Cambio de talle gratis 30 días.',
+  ctaLabel: 'Ver todo el catálogo',
+  category: 'todos',
+  imageUrl: '/images/banner_wide_celeste_1797294649514.jpg',
+  imageAlt: 'Camisetas de fútbol GOLTEX.uy - Selección, Peñarol, Nacional y clubes europeos',
+  accentColor: '#24B3F0',
+};
+
+export function PromoWideBanner() {
+  const { setActiveCategory, setOnlyDeals, setOnlyFullShipping } = useStore();
+
+  const handleClick = () => {
+    setOnlyDeals(false);
+    setOnlyFullShipping(false);
+    setActiveCategory('todos');
+    document.getElementById('catalogo-camisetas')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <section aria-label="Campaña principal de temporada" className="relative min-h-[280px] md:min-h-[340px] rounded-[10px] overflow-hidden bg-[#0B0D10] ring-1 ring-white/10 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] group">
+      <div className="absolute inset-0">
+        <BannerImage
+          src={WIDE_BANNER.imageUrl}
+          alt={WIDE_BANNER.imageAlt}
+          className="object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+        />
+      </div>
+
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0B0D10]/98 via-[#0B0D10]/90 to-[#0B0D10]/20" aria-hidden="true" />
+
+      <div className="relative z-10 h-full max-w-[1200px] mx-auto px-6 py-12 md:py-16 flex items-end">
+        <div className="max-w-[600px]">
+          <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#24B3F0] mb-3">
+            <span className="w-2 h-2 rounded-full bg-[#24B3F0]" aria-hidden="true" />
+            {WIDE_BANNER.kicker}
+          </p>
+          <h2 className="font-display text-white font-extrabold tracking-tight leading-[1.05] text-[clamp(2rem,4vw,3rem)] mb-4" style={{ textWrap: 'balance' }}>
+            {WIDE_BANNER.headline}
+          </h2>
+          <p className="text-base md:text-lg text-white/90 leading-relaxed max-w-[50ch] mb-6">
+            {WIDE_BANNER.subheadline}
+          </p>
+          <button
+            type="button"
+            onClick={handleClick}
+            className="px-7 py-3 rounded-[6px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-base font-semibold shadow-[0_4px_16px_-4px_rgba(2,132,199,0.4)] transition-all duration-200 active:scale-[0.98] inline-flex items-center gap-2 whitespace-nowrap"
+          >
+            <span>{WIDE_BANNER.ctaLabel}</span>
+            <ArrowRight className="w-5 h-5 transition-transform duration-200 group-hover:translate-x-1" />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

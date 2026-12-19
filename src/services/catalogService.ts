@@ -40,6 +40,10 @@ export interface JerseyProduct {
   price: number;
   costPrice?: number;
   originalPrice?: number;
+  installments?: number;
+  interestFree?: boolean;
+  freeShipping?: boolean;
+  isFull?: boolean;
   rating: number;
   reviewCount: number;
   soldCount: number;

@@ -1,7 +1,7 @@
 'use client';
 // ./src/components/CartDrawer.tsx
 import { useEffect } from 'react';
-import { X, Trash2, Plus, Minus, ShoppingBag, Truck } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, Truck, Zap } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
 import { URUGUAY_DEPARTMENTS } from '../../services/catalogService';

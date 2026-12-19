@@ -1,8 +1,8 @@
 'use client';
 // ./src/components/producto/ProductPurchaseBox.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import { Heart, Star, Truck, ShieldCheck, RotateCcw, Award, Check } from 'lucide-react';
-import { ALL_SIZES, JerseyProduct, JerseySize } from '../../services/catalogService';
+import { ALL_SIZES, JerseyProduct, JerseySize, PERSONALIZATION_FEE } from '../../services/catalogService';
 import { calculateDiscountPercent, formatUYU, getDeliveryPromise } from '../../utils/formatters';
 
 interface ProductPurchaseBoxProps {
@@ -43,6 +43,11 @@ export function ProductPurchaseBox({
   const isOutOfStock = totalStock <= 0;
   const isUnavailable = isPriceOnRequest || isOutOfStock;
   const delivery = getDeliveryPromise(department, product.isFull);
+  
+  const [customName, setCustomName] = useState('');
+  const [customNumber, setCustomNumber] = useState('');
+  const [enablePersonalization, setEnablePersonalization] = useState(false);
+  
   const unitPrice =
     product.price +
     (enablePersonalization && (customName.trim() || customNumber.trim()) ? PERSONALIZATION_FEE : 0);
@@ -193,6 +198,51 @@ export function ProductPurchaseBox({
             </option>
           ))}
         </select>
+      </div>
+
+      {/* Personalization */}
+      <div className="space-y-3 pt-2 border-t border-[#F0F0F0]">
+        <label className="inline-flex items-center gap-2 cursor-pointer text-sm">
+          <input
+            type="checkbox"
+            checked={enablePersonalization}
+            onChange={(e) => setEnablePersonalization(e.target.checked)}
+            className="w-4 h-4 accent-[#0284C7]"
+          />
+          <span className="text-[#0B0D10]">Personalizar con nombre y/o número</span>
+        </label>
+        {enablePersonalization && (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label htmlFor="pdp-custom-name" className="block text-xs font-medium text-[#52606D] mb-1">
+                Nombre (máx. 12 caracteres)
+              </label>
+              <input
+                id="pdp-custom-name"
+                type="text"
+                maxLength={12}
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value.toUpperCase())}
+                placeholder="MARTINEZ"
+                className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] bg-white text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
+              />
+            </div>
+            <div>
+              <label htmlFor="pdp-custom-number" className="block text-xs font-medium text-[#52606D] mb-1">
+                Número (máx. 2 dígitos)
+              </label>
+              <input
+                id="pdp-custom-number"
+                type="text"
+                maxLength={2}
+                value={customNumber}
+                onChange={(e) => setCustomNumber(e.target.value.replace(/\D/g, ''))}
+                placeholder="10"
+                className="w-full h-10 px-3 rounded-[6px] border border-[#CBD5E1] bg-white text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Primary & Secondary CTAs */}

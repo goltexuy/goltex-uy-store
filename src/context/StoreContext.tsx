@@ -57,6 +57,8 @@ export interface CartItem {
   productId: string;
   size: JerseySize;
   quantity: number;
+  customName?: string;
+  customNumber?: string;
 }
 
 export interface CompletedOrderItem {
@@ -217,6 +219,8 @@ interface StoreContextValue {
   setSelectedSizeFilter: (s: JerseySize | 'todos') => void;
   onlyDeals: boolean;
   setOnlyDeals: (v: boolean) => void;
+  onlyFullShipping: boolean;
+  setOnlyFullShipping: (v: boolean) => void;
   sortBy: SortOption;
   setSortBy: (s: SortOption) => void;
   resetFilters: () => void;
@@ -254,6 +258,8 @@ interface StoreContextValue {
     productId: string,
     size: JerseySize,
     quantity?: number,
+    customName?: string,
+    customNumber?: string,
     openDrawerImmediately?: boolean
   ) => void;
   updateCartQuantity: (itemKey: string, delta: number) => void;
@@ -327,6 +333,7 @@ export function StoreProvider({
   const [activeCategory, setActiveCategory] = useState<JerseyCategory>('todos');
   const [selectedSizeFilter, setSelectedSizeFilter] = useState<JerseySize | 'todos'>('todos');
   const [onlyDeals, setOnlyDeals] = useState(false);
+  const [onlyFullShipping, setOnlyFullShipping] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('relevancia');
 
   const [catalog, setCatalog] = useState<JerseyProduct[]>(initialProducts);
@@ -403,6 +410,7 @@ export function StoreProvider({
     setActiveCategory('todos');
     setSelectedSizeFilter('todos');
     setOnlyDeals(false);
+    setOnlyFullShipping(false);
     setSortBy('relevancia');
   }, []);
 
@@ -487,6 +495,8 @@ export function StoreProvider({
       productId: string,
       size: JerseySize,
       quantity = 1,
+      customName = '',
+      customNumber = '',
       openDrawerImmediately = false
     ) => {
       const product = catalog.find((p) => p.id === productId);
@@ -502,7 +512,7 @@ export function StoreProvider({
       }
 
       const maxQty = Math.min(10, availableStock);
-      const key = `${productId}__${size}`;
+      const key = `${productId}__${size}__${customName}__${customNumber}`;
 
       setCart((prev) => {
         const existing = prev.find((item) => item.key === key);
@@ -518,6 +528,8 @@ export function StoreProvider({
             productId,
             size,
             quantity: Math.min(maxQty, Math.max(1, quantity)),
+            customName,
+            customNumber,
           },
         ];
       });
