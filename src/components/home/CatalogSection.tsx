@@ -1,6 +1,6 @@
 'use client';
 // ./src/components/home/CatalogSection.tsx
-import { Zap, SlidersHorizontal, RotateCcw, Search, X } from 'lucide-react';
+import { SlidersHorizontal, RotateCcw, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useStore, SortOption } from '../../context/StoreContext';
 import {
@@ -10,7 +10,7 @@ import {
   JerseySize,
 } from '../../services/catalogService';
 import { ProductCard } from '../producto/ProductCard';
-import { PromoDualBanners, PromoWideBanner } from './PromoBanners';
+import { PromoDualBanners } from './PromoBanners';
 
 export function CatalogSection() {
   const {
@@ -22,8 +22,6 @@ export function CatalogSection() {
     setActiveCategory,
     selectedSizeFilter,
     setSelectedSizeFilter,
-    onlyFullShipping,
-    setOnlyFullShipping,
     onlyDeals,
     setOnlyDeals,
     sortBy,
@@ -36,7 +34,6 @@ export function CatalogSection() {
     Boolean(searchQuery.trim()) ||
     activeCategory !== 'todos' ||
     selectedSizeFilter !== 'todos' ||
-    onlyFullShipping ||
     onlyDeals;
 
   const dealProducts = products.filter((p) => p.dealOfDay).slice(0, 4);
@@ -75,7 +72,7 @@ export function CatalogSection() {
               </button>
             </div>
             <span className="hidden sm:inline text-xs text-text-tertiary">
-              Stock inmediato en Montevideo · Hasta 12 cuotas sin recargo
+              Stock inmediato en Montevideo
             </span>
           </div>
 
@@ -90,7 +87,6 @@ export function CatalogSection() {
       {/* Horizontal Promotional Banners */}
       {!hasActiveFilters && (
         <div className="space-y-4 animate-slide-up" style={{ animationDelay: '100ms' }}>
-          <PromoWideBanner />
           <PromoDualBanners />
         </div>
       )}
@@ -104,8 +100,6 @@ export function CatalogSection() {
                 ? `Resultados para "${searchQuery.trim()}"`
                 : onlyDeals
                 ? 'Camisetas en oferta'
-                : onlyFullShipping
-                ? 'Camisetas con Envío Full'
                 : CATEGORY_LABELS[activeCategory]}
             </h2>
             <p className="text-sm text-text-secondary mt-0.5 tabular-nums">
@@ -239,22 +233,6 @@ export function CatalogSection() {
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={onlyFullShipping}
-                  onChange={(e) => setOnlyFullShipping(e.target.checked)}
-                  className="w-4 h-4 rounded border-border-default accent-grass"
-                />
-                <span className="inline-flex items-center gap-1 font-medium">
-                  Solo envío
-                  <span className="inline-flex items-center font-extrabold italic text-grass">
-                    <Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                    FULL
-                  </span>
-                </span>
-              </label>
-
               <label className="inline-flex items-center gap-2 text-sm text-text-primary cursor-pointer select-none">
                 <input
                   type="checkbox"

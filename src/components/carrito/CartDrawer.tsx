@@ -1,14 +1,12 @@
 'use client';
 // ./src/components/CartDrawer.tsx
 import { useEffect } from 'react';
-import { X, Trash2, Plus, Minus, ShoppingBag, Zap, Truck } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, Truck } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useStore } from '../../context/StoreContext';
 import { URUGUAY_DEPARTMENTS } from '../../services/catalogService';
 import {
   buildDetailedCartItems,
-  calculateInstallment,
-  formatPersonalizationLabel,
   formatUYU,
   FREE_SHIPPING_THRESHOLD,
 } from '../../utils/formatters';
@@ -100,7 +98,7 @@ export function CartDrawer() {
               <ShoppingBag className="w-12 h-12 text-[#CBD5E1] mb-3" />
               <h3 className="text-base font-semibold text-[#0B0D10]">Tu carrito está vacío</h3>
               <p className="text-sm text-[#52606D] mt-1 max-w-[280px]">
-                Elegí tu camiseta favorita en GOLTEX.uy con cuotas sin recargo y Envío Full.
+                Elegí tu camiseta favorita en GOLTEX.uy · Envío gratis desde $U 4.000 por DAC.
               </p>
               <button
                 type="button"
@@ -168,18 +166,9 @@ export function CartDrawer() {
                     >
                       {item.product.title}
                     </button>
-                    {(() => {
-                      const customLabel = formatPersonalizationLabel(
-                        item.customName,
-                        item.customNumber
-                      );
-                      return (
-                        <p className="text-xs text-[#52606D] mt-1">
-                          Talle: <strong className="text-[#0B0D10]">{item.size}</strong>
-                          {customLabel && <span> · Dorsal: {customLabel}</span>}
-                        </p>
-                      );
-                    })()}
+                    <p className="text-xs text-[#52606D] mt-1">
+                      Talle: <strong className="text-[#0B0D10]">{item.size}</strong>
+                    </p>
 
                     <div className="mt-2.5 flex items-center justify-between gap-2">
                       <div className="inline-flex items-center border border-[#CBD5E1] rounded-[4px]">
@@ -252,9 +241,6 @@ export function CartDrawer() {
                 <span>Total estimado</span>
                 <span className="tabular-nums">{formatUYU(cartGrandTotal)}</span>
               </div>
-              <p className="text-xs text-[#00A650] text-right tabular-nums">
-                Hasta 12 cuotas de {calculateInstallment(cartGrandTotal, 12)} sin recargo
-              </p>
             </div>
 
             <div className="space-y-2">

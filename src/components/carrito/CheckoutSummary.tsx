@@ -3,20 +3,17 @@
 import React from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { CheckoutStep } from '../../context/StoreContext';
-import { calculateInstallment, formatUYU, ShippingOption } from '../../utils/formatters';
+import { formatUYU, ShippingOption } from '../../utils/formatters';
 import { PaymentType } from './types';
 
 interface CheckoutSummaryProps {
   checkoutStep: Exclude<CheckoutStep, 'success'>;
   cartCount: number;
   cartSubtotal: number;
-  appliedCoupon: string | null;
-  couponDiscountAmount: number;
   department: string;
   selectedShippingOption: ShippingOption;
   cartGrandTotal: number;
   paymentType: PaymentType;
-  installments: number;
   isProcessingPayment: boolean;
   onContinueFromCart: () => void;
   onConfirmPurchase: () => void;
@@ -26,13 +23,10 @@ export function CheckoutSummary({
   checkoutStep,
   cartCount,
   cartSubtotal,
-  appliedCoupon,
-  couponDiscountAmount,
   department,
   selectedShippingOption,
   cartGrandTotal,
   paymentType,
-  installments,
   isProcessingPayment,
   onContinueFromCart,
   onConfirmPurchase,
@@ -49,13 +43,6 @@ export function CheckoutSummary({
             <span>Productos ({cartCount})</span>
             <span className="tabular-nums text-[#0B0D10]">{formatUYU(cartSubtotal)}</span>
           </div>
-
-          {couponDiscountAmount > 0 && (
-            <div className="flex justify-between text-[#00A650]">
-              <span>Cupón ({appliedCoupon})</span>
-              <span className="tabular-nums font-medium">-{formatUYU(couponDiscountAmount)}</span>
-            </div>
-          )}
 
           <div className="flex justify-between text-[#52606D]">
             <span className="truncate pr-2">Envío ({department})</span>
@@ -76,9 +63,7 @@ export function CheckoutSummary({
           </div>
 
           <p className="text-xs text-[#00A650] text-right tabular-nums">
-            {paymentType === 'mercadopago' && checkoutStep !== 'cart'
-              ? `${installments}x ${calculateInstallment(cartGrandTotal, installments)} sin recargo`
-              : `Hasta 12x ${calculateInstallment(cartGrandTotal, 12)} sin recargo`}
+            Pagá con Mercado Pago o transferencia bancaria. Despachamos apenas se confirma el pago.
           </p>
         </div>
 

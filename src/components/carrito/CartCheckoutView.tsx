@@ -5,10 +5,8 @@ import { ArrowLeft, Check } from 'lucide-react';
 import { CheckoutStep, CompletedOrder, useStore } from '../../context/StoreContext';
 import {
   buildDetailedCartItems,
-  calculateInstallment,
   detectCardBrand,
   formatCardNumber,
-  formatPersonalizationLabel,
   FREE_SHIPPING_THRESHOLD,
   generateOrderCode,
   getAvailableSizes,
@@ -31,11 +29,7 @@ export function CartCheckoutView() {
     products,
     cartCount,
     cartSubtotal,
-    appliedCoupon,
-    couponDiscountAmount,
     cartGrandTotal,
-    applyCoupon,
-    removeCoupon,
     addToCart,
     updateCartQuantity,
     updateCartItemSize,
@@ -81,7 +75,6 @@ export function CartCheckoutView() {
   const [cardHolder, setCardHolder] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
-  const [installments, setInstallments] = useState(12);
   const [debitBank, setDebitBank] = useState('BROU');
   const [cashNetwork, setCashNetwork] = useState<'Abitab' | 'RedPagos'>('Abitab');
   const [paymentError, setPaymentError] = useState('');
@@ -89,11 +82,10 @@ export function CartCheckoutView() {
 
   const detailedItems = buildDetailedCartItems(cart, products);
 
-  const discountedSubtotal = Math.max(0, cartSubtotal - couponDiscountAmount);
-  const missingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - discountedSubtotal);
+  const missingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
   const freeShippingProgress = Math.min(
     100,
-    Math.round((discountedSubtotal / FREE_SHIPPING_THRESHOLD) * 100)
+    Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100)
   );
 
   const activeStepIndex =
@@ -109,7 +101,7 @@ export function CartCheckoutView() {
 
   const getPaymentSummaryText = (): string => {
     if (paymentType === 'mercadopago') {
-      return 'Mercado Pago · Tarjeta o dinero en cuenta · Hasta 12 cuotas sin recargo';
+      return 'Mercado Pago · Tarjeta o dinero en cuenta';
     }
     if (paymentType === 'transferencia') {
       return 'Transferencia bancaria · Despachamos tras confirmar el pago';
@@ -171,10 +163,9 @@ export function CartCheckoutView() {
         shippingCost: selectedShippingOption.cost,
         isFull: Boolean(selectedShippingOption.isFull),
         paymentMethod: getPaymentSummaryText(),
-        installments: paymentType === 'mercadopago' ? installments : 1,
-        couponCode: appliedCoupon ?? undefined,
+        installments: 1,
         subtotal: cartSubtotal,
-        discountAmount: couponDiscountAmount,
+        discountAmount: 0,
         total: cartGrandTotal,
         itemsCount: cartCount,
         items: detailedItems.map((item) => ({
@@ -184,7 +175,7 @@ export function CartCheckoutView() {
           size: item.size,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          customLabel: formatPersonalizationLabel(item.customName, item.customNumber),
+          customLabel: '',
         })),
         createdAt: new Date().toLocaleString('es-UY', {
           day: '2-digit',
@@ -286,8 +277,6 @@ export function CartCheckoutView() {
                 postalCode={postalCode}
                 shippingMethod={shippingMethod}
                 shippingOptions={shippingOptions}
-                appliedCoupon={appliedCoupon}
-                couponDiscountAmount={couponDiscountAmount}
                 missingForFreeShipping={missingForFreeShipping}
                 freeShippingProgress={freeShippingProgress}
                 onOpenProduct={openProduct}
@@ -297,8 +286,6 @@ export function CartCheckoutView() {
                 onChangeDepartment={setDepartment}
                 onChangePostalCode={setPostalCode}
                 onSelectShippingMethod={setShippingMethod}
-                onApplyCoupon={applyCoupon}
-                onRemoveCoupon={removeCoupon}
               />
             )}
 
@@ -336,7 +323,6 @@ export function CartCheckoutView() {
                 cardHolder={cardHolder}
                 cardExpiry={cardExpiry}
                 cardCvv={cardCvv}
-                installments={installments}
                 debitBank={debitBank}
                 cashNetwork={cashNetwork}
                 cardBrand={cardBrand}
@@ -360,7 +346,6 @@ export function CartCheckoutView() {
                   setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
                 }}
                 onChangeCardCvv={setCardCvv}
-                onChangeInstallments={setInstallments}
                 onChangeDebitBank={setDebitBank}
                 onChangeCashNetwork={setCashNetwork}
                 onBackToShipping={() => setCheckoutStep('shipping')}
@@ -392,13 +377,10 @@ export function CartCheckoutView() {
             checkoutStep={checkoutStep === 'success' ? 'review' : checkoutStep}
             cartCount={cartCount}
             cartSubtotal={cartSubtotal}
-            appliedCoupon={appliedCoupon}
-            couponDiscountAmount={couponDiscountAmount}
             department={department}
             selectedShippingOption={selectedShippingOption}
             cartGrandTotal={cartGrandTotal}
             paymentType={paymentType}
-            installments={installments}
             isProcessingPayment={isProcessingPayment}
             onContinueFromCart={handleContinueFromCart}
             onConfirmPurchase={handleConfirmPurchase}

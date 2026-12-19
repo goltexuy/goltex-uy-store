@@ -8,7 +8,6 @@ import {
   JerseyCategory,
   JerseyProduct,
   JerseySize,
-  PERSONALIZATION_FEE,
   ProductQuestion,
 } from '../services/catalogService';
 import {
@@ -58,8 +57,6 @@ export interface CartItem {
   productId: string;
   size: JerseySize;
   quantity: number;
-  customName?: string;
-  customNumber?: string;
 }
 
 export interface CompletedOrderItem {
@@ -110,10 +107,6 @@ interface ToastMessage {
   text: string;
 }
 
-const VALID_COUPONS: Record<string, { percent: number; label: string }> = {
-  GOLTEX10: { percent: 10, label: '10% OFF cupón GOLTEX10' },
-  CELESTE15: { percent: 15, label: '15% OFF cupón CELESTE15' },
-};
 
 export function buildTrackingEventForStage(
   stage: TrackingStage,
@@ -135,13 +128,13 @@ export function buildTrackingEventForStage(
         title: 'Pago aprobado y pedido confirmado',
         location: 'GOLTEX.uy · Montevideo',
         timestamp: nowStr,
-        detail: 'Acreditamos tu pago y reservamos el stock oficial de tus camisetas.',
+        detail: 'Acreditamos tu pago y reservamos el stock de tus camisetas.',
       };
     case 1:
       return {
         stage: 1,
-        title: 'Armando paquete en Depósito Full',
-        location: 'Centro Logístico Full · Montevideo',
+        title: 'Armando paquete en depósito GOLTEX.uy',
+        location: 'Centro Logístico GOLTEX.uy · Montevideo',
         timestamp: nowStr,
         detail: 'Control de calidad de talles, escudo y empaque protector sellado.',
       };
@@ -150,8 +143,8 @@ export function buildTrackingEventForStage(
         stage: 2,
         title: isPickup
           ? 'Enviado hacia punto de retiro seleccionado'
-          : `Despachado en transporte Full hacia ${department}`,
-        location: 'Planta de Distribución Full · Ruta 101',
+          : `Despachado en transporte hacia ${department}`,
+        location: 'Planta de Distribución GOLTEX.uy · Ruta 101',
         timestamp: nowStr,
         detail: isPickup
           ? `Tu paquete salió hacia ${address}.`
@@ -165,7 +158,7 @@ export function buildTrackingEventForStage(
         timestamp: nowStr,
         detail: isPickup
           ? `Ya podés pasar con tu cédula por ${address}.`
-          : `El repartidor de Envío Full está recorriendo tu zona (${address}).`,
+          : `El repartidor de DAC está recorriendo tu zona (${address}).`,
       };
     case 4:
     default:
@@ -186,14 +179,14 @@ export function normalizeOrderTracking(order: CompletedOrder): Required<
   const isPickup = order.shippingTitle.toLowerCase().includes('retirar');
   const stage: TrackingStage = order.trackingStage ?? 1;
   const trackingCode =
-    order.trackingCode ?? `FULL-UY-${order.orderCode.replace(/\D/g, '') || '804219'}`;
+    order.trackingCode ?? `UY-${order.orderCode.replace(/\D/g, '') || '804219'}`;
   const isFull = order.isFull ?? order.shippingTitle.toLowerCase().includes('full');
   const courierName =
     order.courierName ??
     (isPickup
       ? 'Punto de Retiro GOLTEX.uy'
       : isFull
-      ? 'Mercado Envíos Full · GOLTEX.uy'
+      ? 'Mercado Envíos · GOLTEX.uy'
       : 'Agencia DAC / Mirtrans Uruguay');
 
   const events =
@@ -222,8 +215,6 @@ interface StoreContextValue {
   setActiveCategory: (c: JerseyCategory) => void;
   selectedSizeFilter: JerseySize | 'todos';
   setSelectedSizeFilter: (s: JerseySize | 'todos') => void;
-  onlyFullShipping: boolean;
-  setOnlyFullShipping: (v: boolean) => void;
   onlyDeals: boolean;
   setOnlyDeals: (v: boolean) => void;
   sortBy: SortOption;
@@ -257,19 +248,12 @@ interface StoreContextValue {
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
-  appliedCoupon: string | null;
-  couponDiscountPercent: number;
-  couponDiscountAmount: number;
   cartGrandTotal: number;
-  applyCoupon: (code: string) => { ok: boolean; message: string };
-  removeCoupon: () => void;
 
   addToCart: (
     productId: string,
     size: JerseySize,
     quantity?: number,
-    customName?: string,
-    customNumber?: string,
     openDrawerImmediately?: boolean
   ) => void;
   updateCartQuantity: (itemKey: string, delta: number) => void;
@@ -342,7 +326,6 @@ export function StoreProvider({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<JerseyCategory>('todos');
   const [selectedSizeFilter, setSelectedSizeFilter] = useState<JerseySize | 'todos'>('todos');
-  const [onlyFullShipping, setOnlyFullShipping] = useState(false);
   const [onlyDeals, setOnlyDeals] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('relevancia');
 
@@ -374,7 +357,6 @@ export function StoreProvider({
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [lastOrder, setLastOrder] = useState<CompletedOrder | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -420,7 +402,6 @@ export function StoreProvider({
     setSearchQuery('');
     setActiveCategory('todos');
     setSelectedSizeFilter('todos');
-    setOnlyFullShipping(false);
     setOnlyDeals(false);
     setSortBy('relevancia');
   }, []);
@@ -506,8 +487,6 @@ export function StoreProvider({
       productId: string,
       size: JerseySize,
       quantity = 1,
-      customName = '',
-      customNumber = '',
       openDrawerImmediately = false
     ) => {
       const product = catalog.find((p) => p.id === productId);
@@ -523,9 +502,7 @@ export function StoreProvider({
       }
 
       const maxQty = Math.min(10, availableStock);
-      const cleanName = customName.trim().toUpperCase();
-      const cleanNumber = customNumber.trim();
-      const key = `${productId}__${size}__${cleanName}__${cleanNumber}`;
+      const key = `${productId}__${size}`;
 
       setCart((prev) => {
         const existing = prev.find((item) => item.key === key);
@@ -541,8 +518,6 @@ export function StoreProvider({
             productId,
             size,
             quantity: Math.min(maxQty, Math.max(1, quantity)),
-            customName: cleanName || undefined,
-            customNumber: cleanNumber || undefined,
           },
         ];
       });
@@ -617,30 +592,7 @@ export function StoreProvider({
 
   const clearCart = useCallback(() => {
     setCart([]);
-    setAppliedCoupon(null);
   }, [setCart]);
-
-  const applyCoupon = useCallback(
-    (code: string) => {
-      const normalized = code.trim().toUpperCase();
-      if (!normalized) {
-        return { ok: false, message: 'Ingresá un código promocional.' };
-      }
-      const match = VALID_COUPONS[normalized];
-      if (!match) {
-        return { ok: false, message: 'Cupón no válido. Probá GOLTEX10 o CELESTE15.' };
-      }
-      setAppliedCoupon(normalized);
-      showToast(`Aplicaste ${match.label}`);
-      return { ok: true, message: `¡Listo! ${match.label} aplicado.` };
-    },
-    [showToast]
-  );
-
-  const removeCoupon = useCallback(() => {
-    setAppliedCoupon(null);
-    showToast('Cupón quitado del pedido');
-  }, [showToast]);
 
   const recordCompletedOrder = useCallback(
     (order: CompletedOrder) => {
@@ -735,11 +687,11 @@ export function StoreProvider({
       address:
         currentUser?.streetAddress ||
         (department === 'Montevideo' ? 'Av. 18 de Julio 1450, Centro' : `Centro, ${department}`),
-      shippingTitle: 'Envío Full Flex a domicilio',
-      shippingEta: department === 'Montevideo' ? 'Llega mañana' : 'Llega en 24 a 48 hs hábiles',
+      shippingTitle: 'Envío por DAC a domicilio',
+      shippingEta: department === 'Montevideo' ? 'Llega en 48 hs hábiles' : 'Llega entre 2 y 4 días hábiles',
       shippingCost: 0,
-      paymentMethod: 'OCA terminada en 7714 · 12x $U 358 sin recargo',
-      installments: 12,
+      paymentMethod: 'Mercado Pago · Tarjeta o dinero en cuenta',
+      installments: 1,
       subtotal: celeste.price,
       discountAmount: 0,
       total: celeste.price,
@@ -761,7 +713,7 @@ export function StoreProvider({
         minute: '2-digit',
       }),
       trackingStage: 1,
-      isFull: true,
+      isFull: false,
     });
 
     setOrderHistory((prev) => [demoOrder, ...prev].slice(0, 12));
@@ -1158,18 +1110,13 @@ export function StoreProvider({
     return cart.reduce((sum, item) => {
       const product = catalog.find((p) => p.id === item.productId);
       if (!product) return sum;
-      const customFee = item.customName || item.customNumber ? PERSONALIZATION_FEE : 0;
-      return sum + (product.price + customFee) * item.quantity;
+      return sum + product.price * item.quantity;
     }, 0);
   }, [cart, catalog]);
 
-  const couponDiscountPercent = appliedCoupon ? VALID_COUPONS[appliedCoupon]?.percent ?? 0 : 0;
-  const couponDiscountAmount = Math.round((cartSubtotal * couponDiscountPercent) / 100);
-  const discountedSubtotal = Math.max(0, cartSubtotal - couponDiscountAmount);
-
   const shippingOptions = useMemo(
-    () => calculateShippingOptions(department, discountedSubtotal),
-    [department, discountedSubtotal]
+    () => calculateShippingOptions(department, cartSubtotal),
+    [department, cartSubtotal]
   );
 
   const selectedShippingOption = useMemo(
@@ -1178,7 +1125,7 @@ export function StoreProvider({
   );
 
   const cartGrandTotal =
-    cart.length === 0 ? 0 : discountedSubtotal + selectedShippingOption.cost;
+    cart.length === 0 ? 0 : cartSubtotal + selectedShippingOption.cost;
 
   const normalizedHistory = useMemo(
     () => orderHistory.map((o) => normalizeOrderTracking(o)),
@@ -1225,12 +1172,7 @@ export function StoreProvider({
     cart,
     cartCount,
     cartSubtotal,
-    appliedCoupon,
-    couponDiscountPercent,
-    couponDiscountAmount,
     cartGrandTotal,
-    applyCoupon,
-    removeCoupon,
     addToCart,
     updateCartQuantity,
     updateCartItemSize,

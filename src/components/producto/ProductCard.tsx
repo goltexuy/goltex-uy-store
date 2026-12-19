@@ -1,13 +1,12 @@
 'use client';
 // ./src/components/producto/ProductCard.tsx
 import React from 'react';
-import { Heart, ShoppingCart, Zap, Tag } from 'lucide-react';
+import { Heart, ShoppingCart, Tag } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ALL_SIZES, JerseyProduct } from '../../services/catalogService';
 import { useStore } from '../../context/StoreContext';
 import {
   calculateDiscountPercent,
-  calculateInstallment,
   formatUYU,
 } from '../../utils/formatters';
 import { JerseyVisual } from './JerseyVisual';
@@ -59,12 +58,6 @@ export function ProductCard({ product }: ProductCardProps) {
         {product.dealOfDay && (
           <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-clay text-white text-xs font-bold whitespace-nowrap animate-pulse">
             Oferta del día
-          </span>
-        )}
-        {product.isFull && (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-grass text-white text-xs font-extrabold italic whitespace-nowrap">
-            <Zap className="w-3 h-3 fill-current" aria-hidden="true" />
-            FULL
           </span>
         )}
       </div>
@@ -135,10 +128,6 @@ export function ProductCard({ product }: ProductCardProps) {
                 )}
               </div>
 
-              <p className="text-xs text-grass mt-1 tabular-nums font-medium">
-                en {product.installments}x {calculateInstallment(product.price, product.installments)}
-                {product.interestFree ? ' sin recargo' : ''}
-              </p>
             </>
           )}
         </div>
@@ -151,17 +140,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 Sin stock · Consultar reposición
               </span>
             ) : (
-              <>
-                {product.freeShipping && !product.isFull && (
-                  <span className="font-semibold text-grass whitespace-nowrap">Envío gratis</span>
-                )}
-                {product.isFull && (
-                  <span className="inline-flex items-center gap-0.5 font-extrabold italic tracking-tight text-grass whitespace-nowrap">
-                    <Zap className="w-3.5 h-3.5 fill-current" />
-                    FULL
-                  </span>
-                )}
-              </>
+              <span className="font-semibold text-grass whitespace-nowrap">Envío gratis desde $U 4.000</span>
             )}
           </div>
 

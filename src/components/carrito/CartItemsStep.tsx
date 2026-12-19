@@ -1,14 +1,12 @@
 'use client';
 // ./src/components/carrito/CartItemsStep.tsx
 import React, { useState } from 'react';
-import { Minus, Plus, Tag, Trash2, Truck, Zap } from 'lucide-react';
+import { Minus, Plus, Trash2, Truck } from 'lucide-react';
 import {
   JerseySize,
-  PERSONALIZATION_FEE,
   URUGUAY_DEPARTMENTS,
 } from '../../services/catalogService';
 import {
-  formatPersonalizationLabel,
   formatUYU,
   FREE_SHIPPING_THRESHOLD,
   getAvailableSizes,
@@ -26,8 +24,6 @@ interface CartItemsStepProps {
   postalCode: string;
   shippingMethod: ShippingMethodId;
   shippingOptions: ShippingOption[];
-  appliedCoupon: string | null;
-  couponDiscountAmount: number;
   missingForFreeShipping: number;
   freeShippingProgress: number;
   onOpenProduct: (id: string) => void;
@@ -37,8 +33,6 @@ interface CartItemsStepProps {
   onChangeDepartment: (dept: string) => void;
   onChangePostalCode: (cp: string) => void;
   onSelectShippingMethod: (method: ShippingMethodId) => void;
-  onApplyCoupon: (code: string) => { ok: boolean; message: string };
-  onRemoveCoupon: () => void;
 }
 
 export function CartItemsStep({
@@ -47,8 +41,6 @@ export function CartItemsStep({
   postalCode,
   shippingMethod,
   shippingOptions,
-  appliedCoupon,
-  couponDiscountAmount,
   missingForFreeShipping,
   freeShippingProgress,
   onOpenProduct,
@@ -58,18 +50,7 @@ export function CartItemsStep({
   onChangeDepartment,
   onChangePostalCode,
   onSelectShippingMethod,
-  onApplyCoupon,
-  onRemoveCoupon,
 }: CartItemsStepProps) {
-  const [couponInput, setCouponInput] = useState('');
-  const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; message: string } | null>(null);
-
-  const handleApply = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = onApplyCoupon(couponInput);
-    setCouponFeedback(res);
-    if (res.ok) setCouponInput('');
-  };
 
   return (
     <>
@@ -83,13 +64,9 @@ export function CartItemsStep({
               className="w-7 h-7 rounded-full object-cover shrink-0"
             />
             <span className="text-sm font-semibold text-[#0B0D10]">
-              Productos de Tienda Oficial GOLTEX.uy
+              Productos de GOLTEX.uy
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-extrabold italic text-[#00A650]">
-            <Zap className="w-3.5 h-3.5 fill-[#00A650]" />
-            FULL
-          </span>
         </div>
 
         <div className="divide-y divide-[#E2E8F0]">
@@ -143,12 +120,6 @@ export function CartItemsStep({
                         ))}
                       </select>
                     </label>
-
-                    {customLabel && (
-                      <span className="text-[#0284C7] font-medium">
-                        Dorsal estampado: {customLabel} (+{formatUYU(PERSONALIZATION_FEE)})
-                      </span>
-                    )}
                   </div>
 
                   <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
@@ -200,7 +171,7 @@ export function CartItemsStep({
             <span className="font-medium text-[#0B0D10]">
               {missingForFreeShipping === 0 ? (
                 <span className="text-[#00A650] font-semibold">
-                  ¡Beneficio desbloqueado! Tenés Envío Full gratis a domicilio en {department}.
+                  ¡Envío gratis! Comprás desde $U 4.000 y el envío por DAC es gratis a {department}.
                 </span>
               ) : (
                 <>
@@ -208,7 +179,7 @@ export function CartItemsStep({
                   <strong className="text-[#0284C7] tabular-nums">
                     {formatUYU(missingForFreeShipping)}
                   </strong>{' '}
-                  para Envío Full gratis a domicilio (o retirás gratis en sucursal).
+                  para envío gratis por DAC (o retirás gratis en sucursal).
                 </>
               )}
             </span>
@@ -279,55 +250,6 @@ export function CartItemsStep({
           showBaseCostStrike
           variant="compact"
         />
-      </section>
-
-      {/* Promo Coupon Card */}
-      <section className="bg-white rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.12)] p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <Tag className="w-4 h-4 text-[#0284C7]" />
-          <h2 className="text-sm font-semibold text-[#0B0D10]">¿Tenés un cupón de descuento?</h2>
-          <span className="text-xs text-[#64748B]">(Probá GOLTEX10 o CELESTE15)</span>
-        </div>
-
-        {appliedCoupon ? (
-          <div className="flex items-center justify-between p-3 rounded-[6px] bg-[#F0FDF4] border border-[#BBF7D0] text-xs">
-            <span className="font-semibold text-[#15803D]">
-              Cupón {appliedCoupon} aplicado (-{formatUYU(couponDiscountAmount)})
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                onRemoveCoupon();
-                setCouponFeedback(null);
-              }}
-              className="font-semibold text-[#0284C7] hover:underline"
-            >
-              Quitar
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleApply} className="flex flex-col sm:flex-row gap-2.5">
-            <input
-              type="text"
-              value={couponInput}
-              onChange={(e) => setCouponInput(e.target.value)}
-              placeholder="Ingresá tu cupón (ej: GOLTEX10)"
-              className="flex-1 h-10 px-3.5 rounded-[6px] border border-[#CBD5E1] text-sm uppercase text-[#0B0D10] focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
-            />
-            <button
-              type="submit"
-              className="h-10 px-5 rounded-[6px] bg-[#E0F4FD] hover:bg-[#CBEBFC] text-[#0369A1] text-sm font-semibold transition-colors whitespace-nowrap"
-            >
-              Aplicar cupón
-            </button>
-          </form>
-        )}
-
-        {couponFeedback && !appliedCoupon && (
-          <p className={`text-xs mt-2 ${couponFeedback.ok ? 'text-[#00A650]' : 'text-red-600'}`}>
-            {couponFeedback.message}
-          </p>
-        )}
       </section>
     </>
   );

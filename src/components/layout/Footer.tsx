@@ -23,10 +23,6 @@ const FAQ_ITEMS = [
     a: 'Trabajamos directo con importación y pedidos por encargo, sin intermediarios ni locales comerciales costosos, lo que nos permite mantener precios accesibles.',
   },
   {
-    q: '¿La puedo personalizar?',
-    a: 'Sí, podés sumar nombre y número en la espalda antes de confirmar tu pedido.',
-  },
-  {
     q: '¿Hacen envíos al Interior?',
     a: 'Sí, enviamos a los 19 departamentos de Uruguay por DAC, Mirtrans y Correo Uruguayo con seguimiento.',
   },

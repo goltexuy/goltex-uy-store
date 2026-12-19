@@ -40,10 +40,6 @@ export interface JerseyProduct {
   price: number;
   costPrice?: number;
   originalPrice?: number;
-  installments: number;
-  interestFree: boolean;
-  freeShipping: boolean;
-  isFull: boolean;
   rating: number;
   reviewCount: number;
   soldCount: number;
@@ -109,7 +105,7 @@ export const SIZE_GUIDE_ROWS = [
   { size: 'XXL', chest: '63 cm', length: '82 cm', height: '+1,94 m' },
 ];
 
-export const PERSONALIZATION_FEE = 490;
+export const PERSONALIZATION_FEE = 0;
 
 export const HERO_SLIDES: HeroBannerSlide[] = [
   {
@@ -135,8 +131,8 @@ export const HERO_SLIDES: HeroBannerSlide[] = [
   {
     id: 'slide-europa',
     kicker: 'GOLTEX.uy · Champions League y Ligas Top',
-    headline: 'CLUBES EUROPEOS TEMPORADA ACTUAL',
-    subheadline: 'Real Madrid, Barcelona, Liverpool y Manchester City · Personalización de dorsal disponible',
+    headline: 'CLUBES EUROPEOS',
+    subheadline: 'Real Madrid, Barcelona, Liverpool y Manchester City',
     ctaLabel: 'Ver Clubes Europeos',
     filterCategory: 'clubes-europeos',
     imageUrl: '/images/banner_clubes_europeos_1797294649514.jpg',
@@ -147,8 +143,8 @@ export const HERO_SLIDES: HeroBannerSlide[] = [
 export const JERSEY_CATALOG: JerseyProduct[] = [
   {
     id: 'uy-celeste-2026',
-    slug: 'camiseta-seleccion-uruguay-celeste-oficial',
-    title: 'Camiseta Selección Uruguay Titular Celeste Oficial 4 Estrellas',
+    slug: 'camiseta-seleccion-uruguay-celeste-4-estrellas',
+    title: 'Camiseta Selección Uruguay Titular Celeste 4 Estrellas',
     team: 'Selección Uruguay',
     league: 'Selecciones CONMEBOL',
     category: 'futbol-uruguayo',
@@ -157,10 +153,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 4290,
     originalPrice: 5190,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.9,
     reviewCount: 418,
     soldCount: 1240,
@@ -177,7 +169,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     featured: true,
     dealOfDay: true,
     description:
-      'Camiseta oficial celeste de la Selección Uruguaya confeccionada en tejido microperforado de secado rápido Dri-FIT. Incluye escudo bordado con las cuatro estrellas doradas, cuello en V con ribete negro y dorado y corte regular pensado tanto para la tribuna como para jugar.',
+      'Camiseta celeste de la Selección Uruguaya confeccionada en tejido microperforado de secado rápido Dri-FIT. Incluye escudo bordado con las cuatro estrellas doradas, cuello en V con ribete negro y dorado y corte regular pensado tanto para la tribuna como para jugar.',
     specs: [
       { label: 'Equipo', value: 'Selección de Uruguay' },
       { label: 'Tipo de camiseta', value: 'Titular — Versión Hincha' },
@@ -189,21 +181,15 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
       {
         id: 'q1',
         question: '¿Tienen stock en talle L para retirar o recibir mañana en Montevideo?',
-        answer: 'Hola! Sí, tenemos stock inmediato en depósito Full Montevideo en talle L. Comprando hoy te llega gratis mañana.',
+        answer: 'Hola! Sí, tenemos stock inmediato en Montevideo en talle L. Comprando hoy te llega gratis mañana.',
         date: 'Hace 2 días',
-      },
-      {
-        id: 'q2',
-        question: '¿Se puede estampar con el 15 de Valverde?',
-        answer: 'Sí, activá la opción de personalización arriba del botón comprar e indicá VALVERDE y el número 15.',
-        date: 'Hace 5 días',
       },
     ],
   },
   {
     id: 'penarol-titular-2026',
-    slug: 'camiseta-penarol-titular-aurinegra-oficial',
-    title: 'Camiseta Peñarol Titular 2026 Oficial Aurinegra Bastones Clásicos',
+    slug: 'camiseta-penarol-titular-aurinegra-2026',
+    title: 'Camiseta Peñarol Titular 2026 Aurinegra Bastones Clásicos',
     team: 'CA Peñarol',
     league: 'Campeonato Uruguayo',
     category: 'futbol-uruguayo',
@@ -212,10 +198,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 3890,
     originalPrice: 4590,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.9,
     reviewCount: 312,
     soldCount: 980,
@@ -232,13 +214,13 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     featured: true,
     dealOfDay: true,
     description:
-      'Camiseta oficial titular del Club Atlético Peñarol con bastones verticales aurinegros tradicionales, cuello polo deportivo en negro y tecnología dryCELL que absorbe la humedad durante los 90 minutos.',
+      'Camiseta titular del Club Atlético Peñarol con bastones verticales aurinegros tradicionales, cuello polo deportivo en negro y tecnología dryCELL que absorbe la humedad durante los 90 minutos.',
     specs: [
       { label: 'Equipo', value: 'Club Atlético Peñarol' },
       { label: 'Tipo de camiseta', value: 'Titular — Versión Hincha' },
       { label: 'Tecnología', value: 'dryCELL respirable' },
       { label: 'Cuello', value: 'Tipo polo en V reforzado' },
-      { label: 'Garantía', value: 'Producto oficial con holograma' },
+      { label: 'Garantía', value: '30 días con cambio de talle gratis' },
     ],
     questions: [
       {
@@ -252,7 +234,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
   {
     id: 'nacional-titular-2026',
     slug: 'camiseta-nacional-titular-blanca-tricolor',
-    title: 'Camiseta Nacional Titular 2026 Oficial Blanca Detalles Tricolores',
+    title: 'Camiseta Nacional Titular 2026 Blanca Detalles Tricolores',
     team: 'Club Nacional de Football',
     league: 'Campeonato Uruguayo',
     category: 'futbol-uruguayo',
@@ -261,10 +243,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 3890,
     originalPrice: 4490,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.8,
     reviewCount: 289,
     soldCount: 895,
@@ -281,7 +259,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     featured: true,
     dealOfDay: true,
     description:
-      'Camiseta titular oficial del Club Nacional de Football en blanco puro con vivos azul marino y rojo en cuello en V y puños. Tejido liviano jacquard con excelente ventilación lateral y escudo tricolor bordado en el pecho.',
+      'Camiseta titular del Club Nacional de Football en blanco puro con vivos azul marino y rojo en cuello en V y puños. Tejido liviano jacquard con excelente ventilación lateral y escudo tricolor bordado en el pecho.',
     specs: [
       { label: 'Equipo', value: 'Club Nacional de Football' },
       { label: 'Tipo de camiseta', value: 'Titular — Versión Hincha' },
@@ -293,7 +271,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
       {
         id: 'q4',
         question: '¿Hacen envíos a Maldonado y en cuánto llega?',
-        answer: 'Sí! Al contar con Envío Full llega a Maldonado en 24 a 48 hs hábiles sin costo adicional.',
+        answer: 'Sí! Llega a Maldonado en 24 a 48 hs hábiles con envío DAC sin costo adicional desde $U 4.000.',
         date: 'Hace 1 día',
       },
     ],
@@ -310,10 +288,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Jugador (Authentic)',
     price: 4990,
     originalPrice: 6290,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.9,
     reviewCount: 254,
     soldCount: 740,
@@ -329,13 +303,13 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     featured: true,
     dealOfDay: true,
     description:
-      'Camiseta oficial Real Madrid versión Jugador (HEAT.RDY) en blanco inmaculado con detalles dorados y tiras negras en hombros. Corte atlético ultraliviano con escudo termosellado de competición europea.',
+      'Camiseta Real Madrid versión Jugador (HEAT.RDY) en blanco inmaculado con detalles dorados y tiras negras en hombros. Corte atlético ultraliviano con escudo termosellado de competición europea.',
     specs: [
       { label: 'Equipo', value: 'Real Madrid CF' },
       { label: 'Versión', value: 'Jugador (Authentic HEAT.RDY)' },
       { label: 'Calce', value: 'Slim Fit deportivo' },
       { label: 'Escudo', value: 'Termosellado liviano' },
-      { label: 'Origen', value: 'Importada oficial' },
+      { label: 'Origen', value: 'Importada' },
     ],
     questions: [
       {
@@ -349,7 +323,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
   {
     id: 'argentina-home-3estrellas',
     slug: 'camiseta-seleccion-argentina-titular-3-estrellas',
-    title: 'Camiseta Selección Argentina Titular Albiceleste 3 Estrellas Oficial',
+    title: 'Camiseta Selección Argentina Titular Albiceleste 3 Estrellas',
     team: 'Selección Argentina',
     league: 'Selecciones CONMEBOL',
     category: 'selecciones',
@@ -358,10 +332,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 4390,
     originalPrice: 5290,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.9,
     reviewCount: 376,
     soldCount: 1120,
@@ -378,26 +348,19 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     featured: true,
     dealOfDay: true,
     description:
-      'Camiseta albiceleste oficial con detalles en oro brillante y tres estrellas bordadas sobre el escudo. Tecnología AEROREADY para máximo confort y ventilación en todo momento.',
+      'Camiseta albiceleste con detalles en oro brillante y tres estrellas bordadas sobre el escudo. Tecnología AEROREADY para máximo confort y ventilación en todo momento.',
     specs: [
       { label: 'Equipo', value: 'Selección Argentina' },
       { label: 'Tipo de camiseta', value: 'Titular — Versión Hincha' },
       { label: 'Tecnología', value: 'AEROREADY secado rápido' },
       { label: 'Detalles', value: 'Escudo y 3 estrellas bordadas en oro' },
     ],
-    questions: [
-      {
-        id: 'q6',
-        question: '¿Viene con el parche dorado de campeón en el pecho?',
-        answer: 'Sí, incluye la confección oficial con detalles dorados y se puede personalizar con nombre y número.',
-        date: 'Hace 6 días',
-      },
-    ],
+    questions: [],
   },
   {
     id: 'barcelona-home-2026',
     slug: 'camiseta-fc-barcelona-titular-blaugrana',
-    title: 'Camiseta FC Barcelona Titular 25/26 Blaugrana Oficial Stadium',
+    title: 'Camiseta FC Barcelona Titular 25/26 Blaugrana Stadium',
     team: 'FC Barcelona',
     league: 'LaLiga / Champions League',
     category: 'clubes-europeos',
@@ -406,10 +369,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 4490,
     originalPrice: 5190,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.8,
     reviewCount: 184,
     soldCount: 510,
@@ -427,7 +386,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
       { label: 'Equipo', value: 'FC Barcelona' },
       { label: 'Tipo de camiseta', value: 'Titular — Stadium' },
       { label: 'Material', value: 'Poliéster Dri-FIT respirable' },
-      { label: 'Escudo', value: 'Bordado oficial' },
+      { label: 'Escudo', value: 'Bordado' },
     ],
     questions: [],
   },
@@ -443,10 +402,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 4390,
     originalPrice: 4990,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.9,
     reviewCount: 142,
     soldCount: 430,
@@ -471,7 +426,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
   {
     id: 'mancity-home-2026',
     slug: 'camiseta-manchester-city-titular-celeste',
-    title: 'Camiseta Manchester City Local 25/26 Celeste Oficial dryCELL',
+    title: 'Camiseta Manchester City Local 25/26 Celeste dryCELL',
     team: 'Manchester City',
     league: 'Premier League',
     category: 'clubes-europeos',
@@ -479,10 +434,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     brand: 'Puma',
     version: 'Hincha (Stadium)',
     price: 4190,
-    installments: 10,
-    interestFree: true,
-    freeShipping: true,
-    isFull: false,
     rating: 4.7,
     reviewCount: 98,
     soldCount: 285,
@@ -506,7 +457,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
   {
     id: 'brasil-canarinha-2026',
     slug: 'camiseta-seleccion-brasil-titular-amarilla',
-    title: 'Camiseta Selección Brasil Titular Canarinha 5 Estrellas Oficial',
+    title: 'Camiseta Selección Brasil Titular Canarinha 5 Estrellas',
     team: 'Selección Brasil',
     league: 'Selecciones CONMEBOL',
     category: 'selecciones',
@@ -515,10 +466,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 4190,
     originalPrice: 4890,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.8,
     reviewCount: 165,
     soldCount: 490,
@@ -552,10 +499,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Jugador (Authentic)',
     price: 4790,
     originalPrice: 5490,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 4.9,
     reviewCount: 121,
     soldCount: 360,
@@ -569,7 +512,7 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     },
     sizesStock: { S: 4, M: 8, L: 8, XL: 5, XXL: 2 },
     description:
-      'Camiseta oficial de La Roja en versión Jugador con detalles amarillos vibrantes en hombros y costados y tela de alto rendimiento.',
+      'Camiseta de La Roja en versión Jugador con detalles amarillos vibrantes en hombros y costados y tela de alto rendimiento.',
     specs: [
       { label: 'Equipo', value: 'Selección de España' },
       { label: 'Versión', value: 'Jugador (Authentic)' },
@@ -589,10 +532,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 3590,
     originalPrice: 4190,
-    installments: 10,
-    interestFree: true,
-    freeShipping: true,
-    isFull: false,
     rating: 4.9,
     reviewCount: 158,
     soldCount: 410,
@@ -625,10 +564,6 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
     version: 'Hincha (Stadium)',
     price: 3290,
     originalPrice: 3890,
-    installments: 12,
-    interestFree: true,
-    freeShipping: true,
-    isFull: true,
     rating: 5.0,
     reviewCount: 231,
     soldCount: 685,
@@ -655,19 +590,19 @@ export const JERSEY_CATALOG: JerseyProduct[] = [
 
 export const PAYMENT_METHODS_UY = [
   {
-    title: 'Hasta 12 cuotas sin recargo',
-    subtitle: 'OCA, Visa, Mastercard, Scotiabank, Itaú y Santander',
-    detail: 'Pagá en pesos uruguayos ($U) con cualquier tarjeta emitida en Uruguay.',
+    title: 'Mercado Pago',
+    subtitle: 'Tarjeta de crédito/débito o dinero en cuenta',
+    detail: 'Pagá en pesos uruguayos ($U) con cualquier tarjeta o saldo disponible.',
   },
   {
-    title: 'Tarjetas de débito',
-    subtitle: 'BROU, Itaú, Santander, BBVA y Prex',
-    detail: 'Acreditación instantánea con devolución de IVA aplicable según promoción vigente.',
+    title: 'Transferencia bancaria',
+    subtitle: 'BROU, Itaú, Santander, BBVA, Prex',
+    detail: 'Acreditación inmediata. Despachamos tras confirmar el pago.',
   },
   {
     title: 'Efectivo en redes de cobranza',
-    subtitle: 'Abitab y RedPagos en todo el país',
-    detail: 'Generás el código al finalizar la compra y pagás en la sucursal más cercana.',
+    subtitle: 'Abitab y RedPagos (solo Montevideo)',
+    detail: 'Generamos tu código al confirmar · Retiro en sucursal.',
   },
   {
     title: 'Compra Protegida',

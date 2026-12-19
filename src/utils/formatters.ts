@@ -56,16 +56,16 @@ export function calculateShippingOptions(
   return [
     {
       id: 'domicilio-express',
-      title: zone === 'metro' ? 'Envío Full Flex a domicilio' : 'Envío Full prioritario a domicilio',
+      title: zone === 'metro' ? 'Envío express a domicilio' : 'Envío prioritario a domicilio',
       subtitle:
         zone === 'metro'
           ? `Cadetería propia GOLTEX.uy en ${department}`
-          : `Despacho prioritario desde depósito Full Montevideo a ${department}`,
+          : `Despacho prioritario desde Montevideo a ${department}`,
       eta: zone === 'metro' ? 'Llega mañana' : 'Llega en 24 a 48 hs hábiles',
       baseCost: expressBase,
       cost: qualifiesFree ? 0 : expressBase,
       isFree: qualifiesFree,
-      isFull: true,
+      isFull: false,
     },
     {
       id: 'domicilio-estandar',
@@ -103,18 +103,6 @@ export function getDeliveryPromise(department: string, isFull: boolean): {
   const zone = getDepartmentZone(department);
   const isMetro = zone === 'metro';
 
-  if (isFull && isMetro) {
-    return {
-      headline: 'Llega mañana',
-      subtext: `Comprando hoy con Envío Full a ${department} · Gratis desde ${formatUYU(FREE_SHIPPING_THRESHOLD)}`,
-    };
-  }
-  if (isFull) {
-    return {
-      headline: 'Llega en 24 a 48 hs',
-      subtext: `Despacho inmediato desde depósito Full hacia ${department}`,
-    };
-  }
   if (isMetro) {
     return {
       headline: 'Llega en 48 hs hábiles',

@@ -1,9 +1,9 @@
 'use client';
 // ./src/components/producto/ProductPurchaseBox.tsx
 import React from 'react';
-import { Heart, Star, Truck, Zap, ShieldCheck, RotateCcw, Award, Check } from 'lucide-react';
-import { ALL_SIZES, JerseyProduct, JerseySize, PERSONALIZATION_FEE } from '../../services/catalogService';
-import { calculateDiscountPercent, calculateInstallment, formatUYU, getDeliveryPromise } from '../../utils/formatters';
+import { Heart, Star, Truck, ShieldCheck, RotateCcw, Award, Check } from 'lucide-react';
+import { ALL_SIZES, JerseyProduct, JerseySize } from '../../services/catalogService';
+import { calculateDiscountPercent, formatUYU, getDeliveryPromise } from '../../utils/formatters';
 
 interface ProductPurchaseBoxProps {
   product: JerseyProduct;
@@ -11,18 +11,12 @@ interface ProductPurchaseBoxProps {
   isFav: boolean;
   selectedSize: JerseySize;
   quantity: number;
-  enablePersonalization: boolean;
-  customName: string;
-  customNumber: string;
   sizeError: string;
   onToggleFavorite: (id: string) => void;
   onOpenPaymentModal: () => void;
   onOpenLocationModal: () => void;
   onSelectSize: (size: JerseySize) => void;
   onChangeQuantity: (qty: number) => void;
-  onTogglePersonalization: (checked: boolean) => void;
-  onChangeCustomName: (val: string) => void;
-  onChangeCustomNumber: (val: string) => void;
   onBuyNow: () => void;
   onAddToCart: () => void;
 }
@@ -33,18 +27,12 @@ export function ProductPurchaseBox({
   isFav,
   selectedSize,
   quantity,
-  enablePersonalization,
-  customName,
-  customNumber,
   sizeError,
   onToggleFavorite,
   onOpenPaymentModal,
   onOpenLocationModal,
   onSelectSize,
   onChangeQuantity,
-  onTogglePersonalization,
-  onChangeCustomName,
-  onChangeCustomNumber,
   onBuyNow,
   onAddToCart,
 }: ProductPurchaseBoxProps) {
@@ -118,15 +106,12 @@ export function ProductPurchaseBox({
                 <span className="text-base font-medium text-[#00A650] tabular-nums">{discount}% OFF</span>
               )}
             </div>
-            <p className="text-[15px] text-[#00A650] mt-1 tabular-nums">
-              en {product.installments} cuotas de {calculateInstallment(unitPrice, product.installments)} sin recargo
-            </p>
             <button
               type="button"
               onClick={onOpenPaymentModal}
               className="mt-1.5 text-xs font-semibold text-[#0284C7] hover:underline"
             >
-              Ver los medios de pago
+              Ver medios de pago: Mercado Pago o transferencia
             </button>
           </>
         )}
@@ -136,15 +121,7 @@ export function ProductPurchaseBox({
       <div className="flex items-start gap-3 pt-2 border-t border-[#F0F0F0]">
         <Truck className="w-5 h-5 text-[#00A650] shrink-0 mt-0.5" />
         <div className="text-sm">
-          <p className="font-semibold text-[#00A650] flex items-center gap-1.5 flex-wrap">
-            <span>{delivery.headline}</span>
-            {product.isFull && (
-              <span className="inline-flex items-center font-extrabold italic text-[#00A650]">
-                <Zap className="w-3.5 h-3.5 fill-[#00A650]" />
-                FULL
-              </span>
-            )}
-          </p>
+          <p className="font-semibold text-[#00A650]">{delivery.headline}</p>
           <p className="text-xs text-[#52606D] mt-0.5">{delivery.subtext}</p>
           <button
             type="button"
@@ -198,47 +175,6 @@ export function ProductPurchaseBox({
           })}
         </div>
         {sizeError && <p className="text-xs text-red-600 mt-1.5">{sizeError}</p>}
-      </div>
-
-      {/* Optional Dorsal Personalization */}
-      <div className="p-3.5 rounded-[6px] bg-[#F0F9FF] border border-[#BAE6FD] space-y-3">
-        <label className="flex items-center justify-between gap-2 text-xs font-medium text-[#0B0D10] cursor-pointer">
-          <span className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={enablePersonalization}
-              onChange={(e) => onTogglePersonalization(e.target.checked)}
-              className="w-4 h-4 accent-[#0284C7]"
-            />
-            Estampar nombre y dorsal en espalda
-          </span>
-          <span className="text-[#00A650] font-semibold tabular-nums">
-            +{formatUYU(PERSONALIZATION_FEE)}
-          </span>
-        </label>
-
-        {enablePersonalization && (
-          <div className="grid grid-cols-3 gap-2">
-            <input
-              type="text"
-              maxLength={12}
-              value={customName}
-              onChange={(e) => onChangeCustomName(e.target.value)}
-              placeholder="Ej: VALVERDE"
-              aria-label="Nombre en la espalda"
-              className="col-span-2 h-9 px-3 rounded bg-white border border-[#CBD5E1] text-xs uppercase text-[#0B0D10] focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
-            />
-            <input
-              type="text"
-              maxLength={2}
-              value={customNumber}
-              onChange={(e) => onChangeCustomNumber(e.target.value.replace(/\D/g, ''))}
-              placeholder="N° 15"
-              aria-label="Número de dorsal"
-              className="h-9 px-3 rounded bg-white border border-[#CBD5E1] text-xs tabular-nums text-[#0B0D10] focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
-            />
-          </div>
-        )}
       </div>
 
       {/* Quantity Selector */}
@@ -325,7 +261,7 @@ export function ProductPurchaseBox({
           />
           <div>
             <p className="text-sm font-semibold text-[#0B0D10] flex items-center gap-1.5">
-              <span>Tienda Oficial GOLTEX.uy</span>
+              <span>GOLTEX.uy</span>
               <Award className="w-4 h-4 text-[#0284C7] shrink-0" />
             </p>
             <p className="text-xs font-medium text-[#00A650]">MercadoLíder Platinum · Uruguay</p>

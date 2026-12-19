@@ -2,7 +2,7 @@
 // ./src/components/carrito/PaymentStep.tsx
 import React from 'react';
 import { CreditCard, Lock, Store, Wallet } from 'lucide-react';
-import { calculateInstallment, formatUYU, sanitizeDigits } from '../../utils/formatters';
+import { sanitizeDigits } from '../../utils/formatters';
 import { PaymentType } from './types';
 
 interface PaymentStepProps {
@@ -35,7 +35,7 @@ const PAYMENT_OPTIONS = [
     id: 'mercadopago' as PaymentType,
     icon: Wallet,
     title: 'Mercado Pago',
-    subtitle: 'Tarjeta de crédito/débito o dinero en cuenta · Hasta 12 cuotas sin recargo',
+    subtitle: 'Tarjeta de crédito/débito o dinero en cuenta',
   },
   {
     id: 'transferencia' as PaymentType,
@@ -125,7 +125,7 @@ export function PaymentStep({
         <div className="p-5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold text-[#0B0D10]">
-              Tarjeta de crédito o débito (OCA, Visa, Mastercard, Itaú, Santander)
+              Tarjeta de crédito o débito
             </p>
             <button
               type="button"
@@ -219,24 +219,6 @@ export function PaymentStep({
                 placeholder="•••"
                 className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
               />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label htmlFor="pay-inst" className="block text-xs font-medium text-[#52606D] mb-1">
-                Cantidad de cuotas sin recargo
-              </label>
-              <select
-                id="pay-inst"
-                value={installments}
-                onChange={(e) => onChangeInstallments(Number(e.target.value))}
-                className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm font-medium text-[#0B0D10] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
-              >
-                {[1, 3, 6, 10, 12].map((n) => (
-                  <option key={n} value={n}>
-                    {n} {n === 1 ? 'cuota' : 'cuotas'} de {calculateInstallment(cartGrandTotal, n)} sin recargo ({formatUYU(cartGrandTotal)})
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
         </div>

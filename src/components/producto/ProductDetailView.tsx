@@ -40,9 +40,6 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
   });
   const [quantity, setQuantity] = useState(1);
   const [activeView, setActiveView] = useState<'front' | 'back'>('front');
-  const [enablePersonalization, setEnablePersonalization] = useState(false);
-  const [customName, setCustomName] = useState('');
-  const [customNumber, setCustomNumber] = useState('');
   const [sizeError, setSizeError] = useState('');
 
   useEffect(() => {
@@ -51,9 +48,6 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
     setSelectedSize(firstAvailable);
     setQuantity(1);
     setActiveView('front');
-    setEnablePersonalization(false);
-    setCustomName('');
-    setCustomNumber('');
     setSizeError('');
     markRecentlyViewed(selectedProduct.id);
   }, [selectedProduct?.id, markRecentlyViewed]);
@@ -102,8 +96,8 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
     }
     setSizeError('');
     return {
-      name: enablePersonalization ? customName.trim() : '',
-      num: enablePersonalization ? customNumber.trim() : '',
+      name: '',
+      num: '',
     };
   };
 
@@ -158,9 +152,6 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
               isFav={favorites.includes(selectedProduct.id)}
               selectedSize={selectedSize}
               quantity={quantity}
-              enablePersonalization={enablePersonalization}
-              customName={customName}
-              customNumber={customNumber}
               sizeError={sizeError}
               onToggleFavorite={toggleFavorite}
               onOpenPaymentModal={() => setIsPaymentModalOpen(true)}
@@ -171,28 +162,16 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
                 setSizeError('');
               }}
               onChangeQuantity={setQuantity}
-              onTogglePersonalization={(checked) => {
-                setEnablePersonalization(checked);
-                if (checked) setActiveView('back');
-              }}
-              onChangeCustomName={(val) => {
-                setCustomName(val);
-                setActiveView('back');
-              }}
-              onChangeCustomNumber={(val) => {
-                setCustomNumber(val);
-                setActiveView('back');
-              }}
               onBuyNow={() => {
                 const res = validateAndGetPersonalization();
                 if (!res) return;
-                addToCart(selectedProduct.id, selectedSize, quantity, res.name, res.num, false);
+                addToCart(selectedProduct.id, selectedSize, quantity, false);
                 openCheckoutDirectly();
               }}
               onAddToCart={() => {
                 const res = validateAndGetPersonalization();
                 if (!res) return;
-                addToCart(selectedProduct.id, selectedSize, quantity, res.name, res.num, true);
+                addToCart(selectedProduct.id, selectedSize, quantity, true);
               }}
             />
           </div>
