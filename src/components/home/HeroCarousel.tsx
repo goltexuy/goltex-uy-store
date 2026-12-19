@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HERO_SLIDES, JerseyCategory } from '../../services/catalogService';
 import { HeroBannerDto } from '../../lib/campaigns';
 import { useStore } from '../../context/StoreContext';
@@ -38,6 +38,18 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 28 });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const reduceMotion = useReducedMotion();
+
+  // Strong ease-out (emil-design-eng): starts fast, feels responsive
+  const easeOut: [number, number, number, number] = [0.23, 1, 0.32, 1];
+  const reveal = (delay: number) =>
+    reduceMotion
+      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.2 } }
+      : {
+          initial: { opacity: 0, y: 16 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.45, delay, ease: easeOut },
+        };
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
@@ -97,13 +109,15 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
       {/* Embla Swipeable Viewport */}
       <div ref={emblaRef} className="overflow-hidden h-full w-full cursor-grab active:cursor-grabbing">
         <div className="flex h-full">
-          {slides.map((slide) => (
-            <div key={slide.id} className="relative flex-[0_0_100%] min-w-0 h-full">
+          {slides.map((slide, idx) => (
+            <div key={slide.id} className="relative flex-[0_0_100%] min-w-0 h-full overflow-hidden">
               <img
                 src={slide.imageUrl}
                 alt={slide.headline}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-center select-none"
+                className={`w-full h-full object-cover object-center select-none ${
+                  idx === currentIndex && !reduceMotion ? 'hero-kenburns' : ''
+                } ${isPaused ? 'hero-kenburns-paused' : ''}`}
                 draggable={false}
               />
               {/* Subtle vignette for depth */}
@@ -122,26 +136,37 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSlide.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              exit={{
+                opacity: 0,
+                y: -10,
+                transition: { duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' },
+              }}
               className="max-w-[600px] pointer-events-auto"
             >
-              <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-celeste mb-3">
+              <motion.p
+                {...reveal(0.05)}
+                className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-celeste mb-3"
+              >
                 <span className="w-2 h-2 rounded-full bg-celeste" aria-hidden="true" />
                 {activeSlide.kicker}
-              </p>
-              <h1
+              </motion.p>
+              <motion.h1
+                {...reveal(0.11)}
                 className="font-display text-white font-extrabold tracking-tight leading-[1.0] text-[clamp(2.5rem,5vw,4rem)] drop-shadow-[0_4px_20px_rgba(0,0,0,0.4)]"
                 style={{ textWrap: 'balance' }}
               >
                 {activeSlide.headline}
-              </h1>
-              <p className="mt-4 text-base md:text-lg text-white/90 leading-relaxed max-w-[50ch]">
+              </motion.h1>
+              <motion.p
+                {...reveal(0.17)}
+                className="mt-4 text-base md:text-lg text-white/90 leading-relaxed max-w-[50ch]"
+              >
                 {activeSlide.subheadline}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-4">
+              </motion.p>
+              <motion.div
+                {...reveal(0.23)}
+                className="mt-6 flex flex-wrap items-center gap-4"
+              >
                 <motion.button
                   type="button"
                   whileHover={{ y: -2 }}
@@ -154,7 +179,7 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
                 <span className="text-sm font-medium text-white/70 whitespace-nowrap hidden sm:inline">
                   GOLTEX.uy · Pesos uruguayos ($U)
                 </span>
-              </div>
+              </motion.div>
             </motion.div>
           </AnimatePresence>
         </div>

@@ -520,16 +520,28 @@ export function CatalogPageView() {
   return (
     <main className="min-h-screen bg-canvas">
       {/* Editorial Pitch Header */}
-      <section className="bg-pitch text-white border-b border-white/10">
-        <div className="max-w-[1200px] mx-auto px-4 py-8 md:py-10">
+      <section className="relative overflow-hidden bg-pitch text-white border-b border-white/10">
+        {/* Ambient celeste glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 pitch-glow"
+          style={{
+            background:
+              'radial-gradient(ellipse 55% 90% at 78% 15%, rgba(36,179,240,0.22) 0%, rgba(36,179,240,0.06) 45%, transparent 70%)',
+          }}
+        />
+        <div className="relative max-w-[1200px] mx-auto px-4 py-8 md:py-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <h1 className="font-display text-[clamp(2rem,4vw,3.25rem)] font-extrabold uppercase tracking-tight leading-none">
+              <h1 className="animate-rise-in font-display text-[clamp(2rem,4vw,3.25rem)] font-extrabold uppercase tracking-tight leading-none">
                 {activeCategory === 'todos'
                   ? 'Catálogo de camisetas'
                   : CATEGORY_LABELS[activeCategory]}
               </h1>
-              <p className="mt-2.5 text-sm md:text-base text-white/75 leading-relaxed">
+              <p
+                className="animate-rise-in mt-2.5 text-sm md:text-base text-white/75 leading-relaxed"
+                style={{ animationDelay: '70ms' }}
+              >
                 Fútbol uruguayo, selecciones, clubes europeos y ediciones retro. Precios en pesos
                 uruguayos con envío por DAC a todo el país.
               </p>
@@ -538,7 +550,8 @@ export function CatalogPageView() {
             <button
               type="button"
               onClick={() => setIsLocationModalOpen(true)}
-              className="self-start lg:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-md)] bg-pitch-soft border border-white/15 hover:border-celeste text-xs font-medium text-white/90 transition-colors"
+              className="animate-rise-in self-start lg:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-md)] bg-pitch-soft border border-white/15 hover:border-celeste text-xs font-medium text-white/90 transition-colors"
+              style={{ animationDelay: '130ms' }}
             >
               <MapPin className="w-4 h-4 text-celeste shrink-0" aria-hidden="true" />
               <span>
@@ -548,7 +561,10 @@ export function CatalogPageView() {
           </div>
 
           {/* Integrated Search Input */}
-          <div className="mt-6 max-w-2xl relative">
+          <div
+            className="animate-rise-in mt-6 max-w-2xl relative"
+            style={{ animationDelay: '180ms' }}
+          >
             <Search
               className="w-4 h-4 text-white/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -692,7 +708,7 @@ export function CatalogPageView() {
                     key={chip.id}
                     type="button"
                     onClick={chip.onRemove}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-border-default hover:border-celeste-deep text-xs font-medium text-text-primary transition-colors"
+                    className="animate-scale-in inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-border-default hover:border-celeste-deep text-xs font-medium text-text-primary transition-colors"
                   >
                     <span>{chip.label}</span>
                     <X className="w-3 h-3 text-text-tertiary" aria-hidden="true" />
@@ -714,14 +730,26 @@ export function CatalogPageView() {
               <>
                 {viewMode === 'grid' ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                    {visibleProducts.map((product) => (
-                      <ProductCard key={product.id} product={product} />
+                    {visibleProducts.map((product, idx) => (
+                      <div
+                        key={product.id}
+                        className="catalog-card-enter h-full [&>article]:h-full"
+                        style={{ animationDelay: `${Math.min(idx, 9) * 45}ms` }}
+                      >
+                        <ProductCard product={product} />
+                      </div>
                     ))}
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {visibleProducts.map((product) => (
-                      <CatalogProductRow key={product.id} product={product} />
+                    {visibleProducts.map((product, idx) => (
+                      <div
+                        key={product.id}
+                        className="catalog-card-enter"
+                        style={{ animationDelay: `${Math.min(idx, 9) * 40}ms` }}
+                      >
+                        <CatalogProductRow product={product} />
+                      </div>
                     ))}
                   </div>
                 )}

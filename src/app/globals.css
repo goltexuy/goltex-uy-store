@@ -306,6 +306,11 @@
     animation: scaleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
+  /* Entrance that holds its hidden state during animation-delay */
+  .animate-rise-in {
+    animation: slideUp 480ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
   @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -357,13 +362,52 @@
   animation: goltex-progress 6500ms linear forwards;
 }
 
+/* Hero Ken Burns — slow cinematic drift on the active slide */
+@keyframes hero-kenburns {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
+}
+
+.hero-kenburns {
+  animation: hero-kenburns 7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.hero-kenburns-paused {
+  animation-play-state: paused;
+}
+
+/* Catalog: staggered card entrance */
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.catalog-card-enter {
+  animation: card-rise 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+/* Catalog header: ambient celeste glow */
+@keyframes pitch-glow-drift {
+  0% { transform: translate3d(-6%, -4%, 0) scale(1); }
+  50% { transform: translate3d(5%, 3%, 0) scale(1.12); }
+  100% { transform: translate3d(-3%, 5%, 0) scale(1.04); }
+}
+
+.pitch-glow {
+  animation: pitch-glow-drift 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
 
