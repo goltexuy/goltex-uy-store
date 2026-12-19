@@ -21,7 +21,7 @@ import { sanitizeTextInput } from '../utils/security';
 
 export type SortOption = 'relevancia' | 'menor-precio' | 'mayor-precio' | 'mayor-descuento';
 export type CheckoutStep = 'cart' | 'shipping' | 'payment' | 'review' | 'success';
-export type AppView = 'home' | 'pdp' | 'cart-checkout' | 'orders' | 'auth' | 'account' | 'admin' | 'sorteo' | 'contacto';
+export type AppView = 'home' | 'catalog' | 'pdp' | 'cart-checkout' | 'orders' | 'auth' | 'account' | 'admin' | 'sorteo' | 'contacto';
 export type TrackingStage = 0 | 1 | 2 | 3 | 4;
 export type UserRole = 'user' | 'admin';
 
@@ -373,6 +373,7 @@ export function StoreProvider({
   }, [sessionEmail, users]);
 
   const activeView: AppView = useMemo(() => {
+    if (pathname.startsWith('/catalogo')) return 'catalog';
     if (pathname.startsWith('/carrito')) return 'cart-checkout';
     if (pathname.startsWith('/mis-compras')) return 'orders';
     if (pathname.startsWith('/ingresar')) return 'auth';

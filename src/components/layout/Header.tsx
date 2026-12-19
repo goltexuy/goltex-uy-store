@@ -123,12 +123,11 @@ export function Header() {
             aria-label="Navegación principal"
             className="hidden md:flex items-center justify-center gap-5 lg:gap-7 text-sm"
           >
-            <button
-              type="button"
-              data-active={activeView === 'home' ? 'true' : 'false'}
-              onClick={handleCatalogClick}
+            <Link
+              href="/catalogo"
+              data-active={activeView === 'catalog' ? 'true' : 'false'}
               className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
-                activeView === 'home'
+                activeView === 'catalog'
                   ? 'text-pitch font-bold'
                   : 'text-pitch/80 hover:text-pitch font-semibold'
               }`}
@@ -138,7 +137,7 @@ export function Header() {
                 <SplitTextHover text="Catálogo" staggerMs={14} />
               </span>
               <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-pitch" strokeWidth={6} />
-            </button>
+            </Link>
 
             <button
               type="button"
