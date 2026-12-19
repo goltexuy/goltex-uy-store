@@ -3,13 +3,11 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
-  Search,
   X,
   SlidersHorizontal,
   LayoutGrid,
   List,
   RotateCcw,
-  MapPin,
   Check,
 } from 'lucide-react';
 import { useStore, SortOption } from '../../context/StoreContext';
@@ -21,6 +19,7 @@ import {
   JerseyVersion,
 } from '../../services/catalogService';
 import { ProductCard } from '../producto/ProductCard';
+import { CatalogHero } from './CatalogHero';
 import { CatalogProductRow } from './CatalogProductRow';
 
 type PriceBand = 'todos' | 'hasta-2500' | '2500-4000' | 'mas-4000';
@@ -519,77 +518,18 @@ export function CatalogPageView() {
 
   return (
     <main className="min-h-screen bg-canvas">
-      {/* Editorial Pitch Header */}
-      <section className="relative overflow-hidden bg-pitch text-white border-b border-white/10">
-        {/* Ambient celeste glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 pitch-glow"
-          style={{
-            background:
-              'radial-gradient(ellipse 55% 90% at 78% 15%, rgba(36,179,240,0.22) 0%, rgba(36,179,240,0.06) 45%, transparent 70%)',
-          }}
-        />
-        <div className="relative max-w-[1200px] mx-auto px-4 py-8 md:py-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-2xl">
-              <h1 className="animate-rise-in font-display text-[clamp(2rem,4vw,3.25rem)] font-extrabold uppercase tracking-tight leading-none">
-                {activeCategory === 'todos'
-                  ? 'Catálogo de camisetas'
-                  : CATEGORY_LABELS[activeCategory]}
-              </h1>
-              <p
-                className="animate-rise-in mt-2.5 text-sm md:text-base text-white/75 leading-relaxed"
-                style={{ animationDelay: '70ms' }}
-              >
-                Fútbol uruguayo, selecciones, clubes europeos y ediciones retro. Precios en pesos
-                uruguayos con envío por DAC a todo el país.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsLocationModalOpen(true)}
-              className="animate-rise-in self-start lg:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-md)] bg-pitch-soft border border-white/15 hover:border-celeste text-xs font-medium text-white/90 transition-colors"
-              style={{ animationDelay: '130ms' }}
-            >
-              <MapPin className="w-4 h-4 text-celeste shrink-0" aria-hidden="true" />
-              <span>
-                Envío a <strong className="text-white">{department}</strong> · Gratis desde $U 4.000
-              </span>
-            </button>
-          </div>
-
-          {/* Integrated Search Input */}
-          <div
-            className="animate-rise-in mt-6 max-w-2xl relative"
-            style={{ animationDelay: '180ms' }}
-          >
-            <Search
-              className="w-4 h-4 text-white/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por equipo, selección, jugador, marca o temporada..."
-              aria-label="Buscar camisetas en el catálogo"
-              className="w-full h-11 pl-10 pr-10 rounded-[var(--radius-md)] bg-pitch-soft border border-white/15 text-sm text-white placeholder:text-white/45 focus:border-celeste focus:outline-none focus:ring-2 focus:ring-celeste/30 transition-colors"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Limpiar búsqueda"
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-white/60 hover:text-white rounded"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
+      <CatalogHero
+        activeCategory={activeCategory}
+        onSelectCategory={setActiveCategory}
+        categoryCounts={categoryCounts}
+        categories={CATEGORIES}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        filteredCount={filteredProducts.length}
+        products={products}
+        department={department}
+        onOpenLocationModal={() => setIsLocationModalOpen(true)}
+      />
 
       {/* Main Content: Sticky Filter Sidebar + Results Grid */}
       <div className="max-w-[1200px] mx-auto px-4 py-8">
