@@ -76,7 +76,7 @@ export function CartCheckoutView() {
     setStreetAddress((prev) => prev || currentUser.streetAddress);
   }, [currentUser]);
 
-  const [paymentType, setPaymentType] = useState<PaymentType>('credito');
+  const [paymentType, setPaymentType] = useState<PaymentType>('mercadopago');
   const [cardNumber, setCardNumber] = useState('');
   const [cardHolder, setCardHolder] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
@@ -108,17 +108,11 @@ export function CartCheckoutView() {
   };
 
   const getPaymentSummaryText = (): string => {
-    if (paymentType === 'credito') {
-      return `${cardBrand} terminada en ${lastFourDigits} · ${installments}x ${calculateInstallment(
-        cartGrandTotal,
-        installments
-      )} sin recargo`;
-    }
-    if (paymentType === 'debito') {
-      return `Débito ${debitBank} terminada en ${lastFourDigits} · Pago en 1 débito`;
-    }
     if (paymentType === 'mercadopago') {
-      return 'Mercado Pago · Dinero disponible en cuenta';
+      return 'Mercado Pago · Tarjeta o dinero en cuenta · Hasta 12 cuotas sin recargo';
+    }
+    if (paymentType === 'transferencia') {
+      return 'Transferencia bancaria · Despachamos tras confirmar el pago';
     }
     return `Efectivo en ${cashNetwork} · Código de cobranza inmediato`;
   };
@@ -144,12 +138,10 @@ export function CartCheckoutView() {
 
   const handleContinueFromPayment = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (paymentType === 'credito' || paymentType === 'debito') {
-      const rawDigits = sanitizeDigits(cardNumber);
-      if (rawDigits.length < 13 || !cardHolder.trim() || cardExpiry.trim().length < 4 || cardCvv.trim().length < 3) {
-        setPaymentError('Completá los datos de tu tarjeta (o usá "Cargar datos de prueba" para simular).');
-        return;
-      }
+    if (paymentType === 'mercadopago') {
+      // No validation needed for Mercado Pago - handled externally
+    } else if (paymentType === 'transferencia') {
+      // No validation needed for transfer - we wait for payment confirmation
     }
     setPaymentError('');
     goToStep('review');
@@ -179,7 +171,7 @@ export function CartCheckoutView() {
         shippingCost: selectedShippingOption.cost,
         isFull: Boolean(selectedShippingOption.isFull),
         paymentMethod: getPaymentSummaryText(),
-        installments: paymentType === 'credito' ? installments : 1,
+        installments: paymentType === 'mercadopago' ? installments : 1,
         couponCode: appliedCoupon ?? undefined,
         subtotal: cartSubtotal,
         discountAmount: couponDiscountAmount,

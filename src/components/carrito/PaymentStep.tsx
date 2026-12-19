@@ -32,28 +32,22 @@ interface PaymentStepProps {
 
 const PAYMENT_OPTIONS = [
   {
-    id: 'credito' as PaymentType,
-    icon: CreditCard,
-    title: 'Tarjeta de crédito (OCA, Visa, Mastercard, Itaú, Santander)',
-    subtitle: 'Hasta 12 cuotas sin recargo en pesos uruguayos ($U)',
-  },
-  {
-    id: 'debito' as PaymentType,
-    icon: CreditCard,
-    title: 'Tarjeta de débito (BROU, Itaú, Santander, Prex)',
-    subtitle: 'Acreditación instantánea en un pago',
-  },
-  {
     id: 'mercadopago' as PaymentType,
     icon: Wallet,
-    title: 'Dinero en cuenta Mercado Pago',
-    subtitle: 'Pago inmediato sin ingresar tarjetas',
+    title: 'Mercado Pago',
+    subtitle: 'Tarjeta de crédito/débito o dinero en cuenta · Hasta 12 cuotas sin recargo',
+  },
+  {
+    id: 'transferencia' as PaymentType,
+    icon: CreditCard,
+    title: 'Transferencia bancaria',
+    subtitle: 'BROU, Itaú, Santander, BBVA, Prex · Acreditación inmediata',
   },
   {
     id: 'redes' as PaymentType,
     icon: Store,
-    title: 'Efectivo en Abitab o RedPagos',
-    subtitle: 'Generamos tu código de pago al confirmar la compra',
+    title: 'Efectivo en Abitab o RedPagos (solo Montevideo)',
+    subtitle: 'Generamos tu código al confirmar · Retiro en sucursal',
   },
 ];
 
@@ -127,11 +121,11 @@ export function PaymentStep({
         })}
       </div>
 
-      {(paymentType === 'credito' || paymentType === 'debito') && (
+      {paymentType === 'mercadopago' && (
         <div className="p-5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold text-[#0B0D10]">
-              Datos de tu tarjeta de {paymentType === 'credito' ? 'crédito' : 'débito'}
+              Tarjeta de crédito o débito (OCA, Visa, Mastercard, Itaú, Santander)
             </p>
             <button
               type="button"
@@ -141,11 +135,10 @@ export function PaymentStep({
               Cargar datos de prueba
             </button>
           </div>
-
           <div className="max-w-[340px] rounded-[10px] p-5 bg-gradient-to-br from-[#0B0D10] via-[#172536] to-[#0284C7] text-white shadow-md space-y-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold tracking-wider uppercase text-[#24B3F0]">
-                {paymentType === 'credito' ? cardBrand : `${debitBank} Débito`}
+                {cardBrand || 'Tarjeta'}
               </span>
               <span className="w-8 h-5 rounded-xs bg-[#E2E8F0]/30 border border-white/30" />
             </div>
@@ -228,44 +221,52 @@ export function PaymentStep({
               />
             </div>
 
-            {paymentType === 'credito' ? (
-              <div className="sm:col-span-2">
-                <label htmlFor="pay-inst" className="block text-xs font-medium text-[#52606D] mb-1">
-                  Cantidad de cuotas sin recargo
-                </label>
-                <select
-                  id="pay-inst"
-                  value={installments}
-                  onChange={(e) => onChangeInstallments(Number(e.target.value))}
-                  className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm font-medium text-[#0B0D10] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
-                >
-                  {[1, 3, 6, 10, 12].map((n) => (
-                    <option key={n} value={n}>
-                      {n} {n === 1 ? 'cuota' : 'cuotas'} de {calculateInstallment(cartGrandTotal, n)} sin recargo ({formatUYU(cartGrandTotal)})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <div className="sm:col-span-2">
-                <label htmlFor="pay-bank" className="block text-xs font-medium text-[#52606D] mb-1">
-                  Banco emisor en Uruguay
-                </label>
-                <select
-                  id="pay-bank"
-                  value={debitBank}
-                  onChange={(e) => onChangeDebitBank(e.target.value)}
-                  className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm font-medium text-[#0B0D10] focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
-                >
-                  <option value="BROU">Banco República (BROU)</option>
-                  <option value="Itaú">Banco Itaú Uruguay</option>
-                  <option value="Santander">Banco Santander</option>
-                  <option value="BBVA">BBVA Uruguay</option>
-                  <option value="Prex">Prex Uruguay</option>
-                </select>
-              </div>
-            )}
+            <div className="sm:col-span-2">
+              <label htmlFor="pay-inst" className="block text-xs font-medium text-[#52606D] mb-1">
+                Cantidad de cuotas sin recargo
+              </label>
+              <select
+                id="pay-inst"
+                value={installments}
+                onChange={(e) => onChangeInstallments(Number(e.target.value))}
+                className="w-full h-10 px-3 rounded-[6px] bg-white border border-[#CBD5E1] text-sm font-medium text-[#0B0D10] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
+              >
+                {[1, 3, 6, 10, 12].map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? 'cuota' : 'cuotas'} de {calculateInstallment(cartGrandTotal, n)} sin recargo ({formatUYU(cartGrandTotal)})
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+        </div>
+      )}
+
+      {paymentType === 'transferencia' && (
+        <div className="p-5 rounded-[8px] bg-[#F0F9FF] border border-[#BAE6FD] space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-celeste-soft border border-celeste/30 flex items-center justify-center text-celeste-deep shrink-0">
+              <CreditCard className="w-5 h-5" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-[#0B0D10]">Transferencia bancaria</p>
+              <p className="text-xs text-[#52606D] mt-0.5">
+                Te enviamos los datos de la cuenta (BROU / Itaú / Santander) por WhatsApp tras confirmar tu pedido.
+              </p>
+            </div>
+          </div>
+          <div className="bg-white rounded-[6px] p-4 border border-[#E2E8F0] space-y-2">
+            <p className="text-xs font-semibold text-[#0B0D10]">Pasos:</p>
+            <ol className="text-xs text-[#52606D] list-decimal list-inside space-y-1">
+              <li>Confirmás el pedido y te contactamos por WhatsApp con los datos de la cuenta.</li>
+              <li>Realizás la transferencia desde tu app bancaria.</li>
+              <li>Nos avisás cuando hiciste el pago (captura de pantalla o comprobante).</li>
+              <li>Verificamos el ingreso y despachamos tu camiseta.</li>
+            </ol>
+          </div>
+          <p className="text-xs font-medium text-celeste-deep">
+            Despachamos una vez confirmado el pago · Sin costo adicional
+          </p>
         </div>
       )}
 

@@ -76,7 +76,7 @@ export function CheckoutSummary({
           </div>
 
           <p className="text-xs text-[#00A650] text-right tabular-nums">
-            {paymentType === 'credito' && checkoutStep !== 'cart'
+            {paymentType === 'mercadopago' && checkoutStep !== 'cart'
               ? `${installments}x ${calculateInstallment(cartGrandTotal, installments)} sin recargo`
               : `Hasta 12x ${calculateInstallment(cartGrandTotal, 12)} sin recargo`}
           </p>

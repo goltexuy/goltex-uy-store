@@ -19,7 +19,7 @@ export interface ShippingOption {
   isFull?: boolean;
 }
 
-export const FREE_SHIPPING_THRESHOLD = 3900;
+export const FREE_SHIPPING_THRESHOLD = 4000;
 
 export function formatUYU(amount: number): string {
   return `$U ${Math.round(amount).toLocaleString('es-UY')}`;
@@ -69,8 +69,8 @@ export function calculateShippingOptions(
     },
     {
       id: 'domicilio-estandar',
-      title: 'Envío estándar por agencia (DAC / Mirtrans)',
-      subtitle: `Entrega a domicilio en todo ${department} con código de rastreo`,
+      title: 'Envío por DAC a domicilio',
+      subtitle: `Entrega a domicilio en ${department} con código de rastreo · Lo paga el cliente al recibir`,
       eta: zone === 'metro' ? 'Llega en 48 hs hábiles' : 'Llega entre 2 y 4 días hábiles',
       baseCost: standardBase,
       cost: qualifiesFree ? 0 : standardBase,
@@ -118,12 +118,12 @@ export function getDeliveryPromise(department: string, isFull: boolean): {
   if (isMetro) {
     return {
       headline: 'Llega en 48 hs hábiles',
-      subtext: `Envío por Mercado Envíos a ${department}`,
+      subtext: `Envío por DAC a ${department} · Gratis desde ${formatUYU(FREE_SHIPPING_THRESHOLD)}`,
     };
   }
   return {
     headline: 'Llega entre 2 y 4 días hábiles',
-    subtext: `Despacho por agencia DAC / Mirtrans a ${department}`,
+    subtext: `Envío por DAC a ${department} · Gratis desde ${formatUYU(FREE_SHIPPING_THRESHOLD)}`,
   };
 }
 

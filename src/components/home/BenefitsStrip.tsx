@@ -1,10 +1,10 @@
 'use client';
 // ./src/components/home/BenefitsStrip.tsx
-import { Camera, CreditCard, MapPin, Shirt, Truck, MessageCircle } from 'lucide-react';
+import { ShieldCheck, Zap, Ruler } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 
 export function BenefitsStrip() {
-  const { setIsPaymentModalOpen, setIsLocationModalOpen, setActiveCategory } = useStore();
+  const { setActiveCategory, setIsLocationModalOpen } = useStore();
 
   const scrollToCatalog = () => {
     document.getElementById('catalogo-camisetas')?.scrollIntoView({ behavior: 'smooth' });
@@ -12,41 +12,34 @@ export function BenefitsStrip() {
 
   const items = [
     {
-      icon: Shirt,
-      title: 'Ver la camiseta antes de pagar',
-      subtitle: 'Te mandamos fotos y video reales de tu talle, escudo y tela.',
-      actionLabel: 'Explorar modelos',
+      icon: ShieldCheck,
+      title: 'Buena calidad',
+      subtitle: 'Escudo, tela y terminaciones cuidadas en cada camiseta.',
+      actionLabel: 'Ver cómo verificamos',
+      onClick: () => setIsLocationModalOpen(true),
+    },
+    {
+      icon: Zap,
+      title: 'Envío rápido',
+      subtitle: 'Despachamos por DAC a los 19 departamentos de Uruguay.',
+      actionLabel: 'Consultar plazos',
+      onClick: () => setIsLocationModalOpen(true),
+    },
+    {
+      icon: Ruler,
+      title: 'Calce seguro',
+      subtitle: 'Guía de talles clara y aviso: Versión Jugador = 1 talle más.',
+      actionLabel: 'Ver tabla de talles',
       onClick: () => {
         setActiveCategory('todos');
         scrollToCatalog();
       },
     },
-    {
-      icon: MessageCircle,
-      title: 'Confirmamos por WhatsApp',
-      subtitle: 'Stock, talle y promo confirmados antes de coordinar el pago.',
-      actionLabel: 'Ver cómo funciona',
-      onClick: () => setIsLocationModalOpen(true),
-    },
-    {
-      icon: Truck,
-      title: 'Envíos a los 19 departamentos',
-      subtitle: 'DAC, Mirtrans y Correo Uruguayo con seguimiento en tiempo real.',
-      actionLabel: 'Consultar tu zona',
-      onClick: () => setIsLocationModalOpen(true),
-    },
-    {
-      icon: CreditCard,
-      title: 'Pago flexible y local',
-      subtitle: 'Transferencia, Mercado Pago o efectivo a coordinar.',
-      actionLabel: 'Ver medios de pago',
-      onClick: () => setIsPaymentModalOpen(true),
-    },
   ];
 
   return (
     <section aria-label="Por qué comprar en GOLTEX.uy" className="max-w-[1200px] mx-auto px-4 -mt-8 relative z-20">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {items.map((item, index) => {
           const Icon = item.icon;
           return (

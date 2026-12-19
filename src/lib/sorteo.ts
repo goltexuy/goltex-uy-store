@@ -17,6 +17,7 @@ export const SORTEO_CONFIG = {
   baseParticipantsCount: 0,
   minVisibleParticipantsCount: 15,
   prizeValueLabel: 'más de $2.500 UYU',
+  prizeShippingNote: 'Envío gratis al ganador en todo Uruguay',
 } as const;
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

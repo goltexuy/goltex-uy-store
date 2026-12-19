@@ -324,6 +324,9 @@ export function SorteoRegistrationCard({
                 </strong>{' '}
                 · Sorteo {SORTEO_CONFIG.drawShortLabel}
               </p>
+              <p className="text-xs font-medium text-status-valid text-center">
+                {SORTEO_CONFIG.prizeShippingNote}
+              </p>
             </div>
           </div>
 
@@ -358,6 +361,9 @@ export function SorteoRegistrationCard({
           <p className="text-sm text-text-secondary leading-relaxed">
             Gracias a todos los que se anotaron. Seguinos para enterarte quién ganó.
           </p>
+          <p className="text-xs font-medium text-status-valid text-center">
+            {SORTEO_CONFIG.prizeShippingNote}
+          </p>
           <a
             href={SORTEO_CONFIG.instagramUrl}
             target="_blank"
@@ -388,6 +394,9 @@ export function SorteoRegistrationCard({
               </strong>{' '}
               para el sorteo del {SORTEO_CONFIG.drawShortLabel}.
               {favorito.trim() ? ` Ya participás por tu camiseta de ${favorito.trim()}.` : ''}
+            </p>
+            <p className="text-xs font-medium text-status-valid text-center mt-1">
+              {SORTEO_CONFIG.prizeShippingNote}
             </p>
           </div>
 
@@ -819,6 +828,9 @@ export function SorteoRegistrationCard({
           </button>
           <p className="text-[11px] text-center text-text-secondary leading-relaxed">
             Sin obligación de compra. Solo usamos tu WhatsApp y email para avisarte si ganás.
+          </p>
+          <p className="text-xs font-medium text-status-valid text-center mt-2">
+            {SORTEO_CONFIG.prizeShippingNote}
           </p>
         </form>
       )}

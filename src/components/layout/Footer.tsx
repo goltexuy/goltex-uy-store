@@ -59,9 +59,9 @@ export function Footer() {
       <div className="max-w-[1200px] mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 border-b border-border-subtle">
         <div className="flex flex-col items-center text-center px-4">
           <Truck className="w-10 h-10 text-celeste-deep stroke-[1.5] mb-3" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-text-primary">Montevideo e Interior</h3>
+          <h3 className="text-base font-semibold text-text-primary">Envíos a todo Uruguay</h3>
           <p className="text-sm text-text-secondary mt-1.5 leading-relaxed max-w-[34ch]">
-            Retiro o cadetería en Montevideo y envíos a los 19 departamentos por DAC, Mirtrans, Correo Uruguayo.
+            Envío por DAC a cargo del cliente · Envío GRATIS en compras desde $U 4.000
           </p>
           <button
             type="button"
@@ -74,9 +74,9 @@ export function Footer() {
 
         <div className="flex flex-col items-center text-center px-4 md:border-x md:border-border-subtle">
           <CreditCard className="w-10 h-10 text-celeste-deep stroke-[1.5] mb-3" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-text-primary">Medios de pago flexibles</h3>
+          <h3 className="text-base font-semibold text-text-primary">Medios de pago seguros</h3>
           <p className="text-sm text-text-secondary mt-1.5 leading-relaxed max-w-[32ch]">
-            Transferencia bancaria, Mercado Pago, Efectivo a coordinar.
+            Mercado Pago y Transferencia bancaria · Despachamos tras confirmar el pago
           </p>
           <button
             type="button"
@@ -180,9 +180,6 @@ export function Footer() {
           </Link>
           <Link href="/mi-cuenta" className="hover:text-text-primary">
             Mi cuenta
-          </Link>
-          <Link href="/admin" className="hover:text-text-primary">
-            Panel Admin
           </Link>
         </div>
         <p className="text-text-tertiary">

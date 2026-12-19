@@ -166,6 +166,14 @@ export function ProductPurchaseBox({
             {availableStock > 0 ? `${availableStock} disponibles` : 'Sin stock'}
           </span>
         </div>
+        {product.version === 'Jugador (Authentic)' && (
+          <div className="mb-3 p-3 rounded-[6px] bg-[#FFF5E8] border border-[#FDE68A] flex items-start gap-2.5">
+            <span className="w-5 h-5 text-[#F59E0B] shrink-0 mt-0.5" aria-hidden="true">⚠</span>
+            <p className="text-sm text-[#92400E] leading-snug">
+              <strong>¿Versión Jugador?</strong> Recomendamos pedir <strong>1 talle más</strong> porque viene ajustada al cuerpo.
+            </p>
+          </div>
+        )}
         <div className="grid grid-cols-5 gap-2">
           {ALL_SIZES.map((size) => {
             const stock = product.sizesStock[size] ?? 0;

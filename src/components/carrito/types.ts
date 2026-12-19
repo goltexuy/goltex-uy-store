@@ -2,7 +2,7 @@
 import { CheckoutStep } from '../../context/StoreContext';
 import { JerseyProduct, JerseySize } from '../../services/catalogService';
 
-export type PaymentType = 'credito' | 'debito' | 'mercadopago' | 'redes';
+export type PaymentType = 'mercadopago' | 'transferencia' | 'redes';
 
 export interface DetailedCartItem {
   key: string;

@@ -114,9 +114,9 @@ export const PERSONALIZATION_FEE = 490;
 export const HERO_SLIDES: HeroBannerSlide[] = [
   {
     id: 'slide-celeste',
-    kicker: 'GOLTEX.uy · Temporada Oficial 2026',
-    headline: 'CAMISETAS OFICIALES HASTA 25% OFF',
-    subheadline: 'Hasta 12 cuotas sin recargo con OCA, Visa y Mastercard · Envío Full a todo Uruguay',
+    kicker: 'GOLTEX.uy — Tienda online de camisetas de fútbol en Uruguay',
+    headline: 'CAMISETAS DE FÚTBOL · HASTA 25% OFF',
+    subheadline: 'Versión Jugador, Hincha y Retro con terminaciones de primera. No son licenciadas: te mostramos fotos y video reales antes de pagar.',
     ctaLabel: 'Ver ofertas de hoy',
     filterCategory: 'todos',
     imageUrl: '/images/hero_jerseys_campaign_1797284933633.jpg',
@@ -125,8 +125,8 @@ export const HERO_SLIDES: HeroBannerSlide[] = [
   {
     id: 'slide-uruguayo',
     kicker: 'GOLTEX.uy · Campeonato Uruguayo y La Celeste',
-    headline: 'LA PASIÓN DEL FÚTBOL URUGUAYO',
-    subheadline: 'Uruguay, Peñarol y Nacional en stock inmediato en depósito Full Montevideo',
+    headline: 'FÚTBOL URUGUAYO: URUGUAY, PEÑAROL Y NACIONAL',
+    subheadline: 'Stock inmediato en Montevideo · Envío a los 19 departamentos por DAC',
     ctaLabel: 'Explorar Fútbol Uruguayo',
     filterCategory: 'futbol-uruguayo',
     imageUrl: '/images/banner_futbol_uruguayo_1797294648396.jpg',
@@ -136,7 +136,7 @@ export const HERO_SLIDES: HeroBannerSlide[] = [
     id: 'slide-europa',
     kicker: 'GOLTEX.uy · Champions League y Ligas Top',
     headline: 'CLUBES EUROPEOS TEMPORADA ACTUAL',
-    subheadline: 'Real Madrid, Barcelona, Liverpool y Manchester City con personalización de dorsal',
+    subheadline: 'Real Madrid, Barcelona, Liverpool y Manchester City · Personalización de dorsal disponible',
     ctaLabel: 'Ver Clubes Europeos',
     filterCategory: 'clubes-europeos',
     imageUrl: '/images/banner_clubes_europeos_1797294649514.jpg',
