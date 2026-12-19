@@ -121,7 +121,7 @@ export function Header() {
           {/* Center: Page Links with Icons & Kinetic Nav */}
           <nav
             aria-label="Navegación principal"
-            className="hidden md:flex items-center justify-center gap-5 lg:gap-7 text-sm"
+            className="hidden lg:flex items-center justify-center gap-5 xl:gap-7 text-sm"
           >
             <Link
               href="/catalogo"
@@ -262,11 +262,11 @@ export function Header() {
               type="button"
               onClick={() => setIsFavoritesOpen(true)}
               aria-label="Favoritos"
-              className="relative p-2 text-pitch hover:bg-pitch/5 rounded-[var(--radius-sm)] transition-colors"
+              className="relative min-w-[40px] min-h-[40px] flex items-center justify-center p-2 text-pitch hover:bg-pitch/5 rounded-[var(--radius-sm)] transition-colors"
             >
               <Heart className="w-5 h-5" />
               {favorites.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-pitch text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-pitch text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {favorites.length}
                 </span>
               )}
@@ -276,11 +276,11 @@ export function Header() {
               type="button"
               onClick={() => openCartPage('cart')}
               aria-label={`Carrito con ${cartCount} productos`}
-              className="relative p-2 text-pitch hover:bg-pitch/5 rounded-[var(--radius-sm)] transition-colors"
+              className="relative min-w-[40px] min-h-[40px] flex items-center justify-center p-2 text-pitch hover:bg-pitch/5 rounded-[var(--radius-sm)] transition-colors"
             >
               <ShoppingCart className="w-5 h-5" />
               {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-celeste text-pitch text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-pitch text-white text-[10px] font-bold flex items-center justify-center tabular-nums ring-1 ring-white/40">
                   {cartCount}
                 </span>
               )}
@@ -291,7 +291,7 @@ export function Header() {
               onClick={() => setIsMenuOpen(true)}
               aria-label="Abrir menú principal"
               aria-expanded={isMenuOpen}
-              className="w-9 h-9 rounded-[var(--radius-sm)] bg-pitch text-white flex items-center justify-center hover:bg-pitch-soft transition-colors shrink-0"
+              className="w-10 h-10 rounded-[var(--radius-sm)] bg-pitch text-white flex items-center justify-center hover:bg-pitch-soft transition-colors shrink-0"
             >
               <Menu className="w-4 h-4" />
             </button>

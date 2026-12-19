@@ -186,7 +186,7 @@ export function SiteCampaignOverlay({ campaigns }: SiteCampaignOverlayProps) {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0B0D10] text-white text-xs font-bold border border-[#24B3F0]/50 shadow-xl hover:bg-[#161B22] transition-all active:scale-95"
+          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-4 sm:left-5 z-40 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0B0D10] text-white text-xs font-bold border border-[#24B3F0]/50 shadow-xl hover:bg-[#161B22] transition-all active:scale-95"
         >
           {activeModal.type === 'raffle' ? (
             <Gift className="w-4 h-4 text-[#24B3F0]" />

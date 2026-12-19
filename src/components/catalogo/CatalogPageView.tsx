@@ -620,7 +620,7 @@ export function CatalogPageView() {
                 </div>
 
                 {/* Sort Select */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <label htmlFor="catalog-sort" className="text-xs text-text-secondary hidden sm:inline">
                     Ordenar:
                   </label>
@@ -628,7 +628,7 @@ export function CatalogPageView() {
                     id="catalog-sort"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as ExtendedSort)}
-                    className="input-base h-9 bg-surface-elevated w-auto min-w-[165px] text-xs sm:text-sm"
+                    className="input-base h-9 bg-surface-elevated flex-1 sm:flex-none sm:w-auto sm:min-w-[165px] text-xs sm:text-sm"
                   >
                     <option value="relevancia">Más relevantes</option>
                     <option value="mas-vendidas">Más vendidas</option>

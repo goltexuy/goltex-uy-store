@@ -26,7 +26,7 @@ export function StoreShell({
   return (
     <MotionConfig reducedMotion="user">
       <StoreProvider initialProducts={initialProducts}>
-        <div className="min-h-screen flex flex-col bg-[#EEF2F6] text-[#0B0D10]">
+        <div className="min-h-screen flex flex-col bg-[#EEF2F6] text-[#0B0D10] overflow-x-clip">
           <SiteCampaignOverlay campaigns={initialCampaigns} />
           <Header />
           <div className="flex-1">{children}</div>

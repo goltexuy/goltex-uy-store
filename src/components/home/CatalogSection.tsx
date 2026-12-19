@@ -117,7 +117,7 @@ export function CatalogSection() {
               id="sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="input-base bg-surface-elevated w-auto min-w-[180px]"
+              className="input-base bg-surface-elevated flex-1 sm:flex-none sm:w-auto sm:min-w-[180px]"
             >
               <option value="relevancia">Más relevantes</option>
               <option value="menor-precio">Menor precio</option>
