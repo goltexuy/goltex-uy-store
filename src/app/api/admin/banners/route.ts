@@ -48,7 +48,7 @@ export async function POST(req: Request) {
 
     const banner = await prisma.heroBanner.create({
       data: {
-        kicker: sanitizeTextInput(String(body.kicker ?? 'GOLTEX.uy · Temporada Oficial'), 80) || 'GOLTEX.uy · Temporada Oficial',
+        kicker: sanitizeTextInput(String(body.kicker ?? 'GOLTEX.uy — Tienda online de camisetas de fútbol en Uruguay'), 80) || 'GOLTEX.uy — Tienda online de camisetas de fútbol en Uruguay',
         headline,
         subheadline: sanitizeTextInput(String(body.subheadline ?? ''), 220),
         ctaLabel: sanitizeTextInput(String(body.ctaLabel ?? 'Ver ofertas'), 50) || 'Ver ofertas',

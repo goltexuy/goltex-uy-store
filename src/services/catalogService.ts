@@ -124,8 +124,8 @@ export const HERO_SLIDES: HeroBannerSlide[] = [
   },
   {
     id: 'slide-uruguayo',
-    kicker: 'GOLTEX.uy · Campeonato Uruguayo y La Celeste',
-    headline: 'FÚTBOL URUGUAYO: URUGUAY, PEÑAROL Y NACIONAL',
+    kicker: 'GOLTEX.uy · Fútbol Uruguayo y La Celeste',
+    headline: 'URUGUAY, PEÑAROL Y NACIONAL',
     subheadline: 'Stock inmediato en Montevideo · Envío a los 19 departamentos por DAC',
     ctaLabel: 'Explorar Fútbol Uruguayo',
     filterCategory: 'futbol-uruguayo',

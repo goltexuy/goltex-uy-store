@@ -41,8 +41,6 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
   const [quantity, setQuantity] = useState(1);
   const [activeView, setActiveView] = useState<'front' | 'back'>('front');
   const [sizeError, setSizeError] = useState('');
-  const [customName, setCustomName] = useState('');
-  const [customNumber, setCustomNumber] = useState('');
 
   useEffect(() => {
     if (!selectedProduct) return;
@@ -98,8 +96,8 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
     }
     setSizeError('');
     return {
-      name: customName,
-      num: customNumber,
+      name: '',
+      num: '',
     };
   };
 
@@ -136,8 +134,6 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
               product={selectedProduct}
               activeView={activeView}
               onChangeView={setActiveView}
-              customName={customName}
-              customNumber={customNumber}
             />
             <ProductSpecsAndQuestions
               product={selectedProduct}
@@ -167,13 +163,13 @@ export function ProductDetailView({ slug, initialProduct = null }: ProductDetail
               onBuyNow={() => {
                 const res = validateAndGetPersonalization();
                 if (!res) return;
-                addToCart(selectedProduct.id, selectedSize, quantity, res.name, res.num, false);
+                addToCart(selectedProduct.id, selectedSize, quantity, '', '', false);
                 openCheckoutDirectly();
               }}
               onAddToCart={() => {
                 const res = validateAndGetPersonalization();
                 if (!res) return;
-                addToCart(selectedProduct.id, selectedSize, quantity, res.name, res.num, true);
+                addToCart(selectedProduct.id, selectedSize, quantity, '', '', true);
               }}
             />
           </div>

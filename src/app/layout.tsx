@@ -24,18 +24,18 @@ const barlowCondensed = Barlow_Condensed({
 
 export const metadata: Metadata = {
   title: {
-    default: 'GOLTEX.uy — Tienda Oficial de Camisetas Deportivas en Uruguay',
+    default: 'GOLTEX.uy — Tienda de Camisetas Deportivas en Uruguay',
     template: '%s | GOLTEX.uy',
   },
   description:
-    'Tienda online de camisetas deportivas estilo Mercado Libre Uruguay con fútbol uruguayo, selecciones y clubes europeos, precios en $U, cuotas sin recargo y Envío Full.',
+    'Tienda online de camisetas deportivas con fútbol uruguayo, selecciones y clubes europeos. Precios en $U, pago con Mercado Pago o transferencia, envío a 19 departamentos por DAC.',
   icons: {
     icon: '/assets/aistudio/Meta_AI_goltex_circular_celeste_blanco_20261201_052548_6e077757.png',
   },
   openGraph: {
-    title: 'GOLTEX.uy — Tienda Oficial de Camisetas Deportivas en Uruguay',
+    title: 'GOLTEX.uy — Tienda de Camisetas Deportivas en Uruguay',
     description:
-      'Tienda online de camisetas deportivas estilo Mercado Libre Uruguay con fútbol uruguayo, selecciones y clubes europeos, precios en $U, cuotas sin recargo y Envío Full.',
+      'Tienda online de camisetas deportivas con fútbol uruguayo, selecciones y clubes europeos. Precios en $U, pago con Mercado Pago o transferencia, envío a 19 departamentos por DAC.',
     type: 'website',
     locale: 'es_UY',
   },

@@ -12,16 +12,12 @@ interface ProductGalleryProps {
   product: JerseyProduct;
   activeView: 'front' | 'back';
   onChangeView: (view: 'front' | 'back') => void;
-  customName: string;
-  customNumber: string;
 }
 
 export function ProductGallery({
   product,
   activeView,
   onChangeView,
-  customName,
-  customNumber,
 }: ProductGalleryProps) {
   const photos = useMemo(
     () =>
@@ -114,8 +110,6 @@ export function ProductGallery({
                 <JerseyVisual
                   product={product}
                   showBackPreview
-                  customName={customName}
-                  customNumber={customNumber}
                 />
               )}
             </button>
@@ -143,8 +137,6 @@ export function ProductGallery({
                   <JerseyVisual
                     product={product}
                     showBackPreview={slide.type === 'back'}
-                    customName={customName}
-                    customNumber={customNumber}
                   />
                 )}
               </div>
@@ -212,8 +204,6 @@ export function ProductGallery({
               <JerseyVisual
                 product={product}
                 showBackPreview={activeSlide?.type === 'back'}
-                customName={customName}
-                customNumber={customNumber}
               />
             )}
           </div>

@@ -4,7 +4,6 @@ import React from 'react';
 import { CreditCard, Truck } from 'lucide-react';
 import {
   formatFullAddress,
-  formatPersonalizationLabel,
   formatUYU,
   resolveShippingAddress,
   ShippingMethodId,
@@ -118,13 +117,6 @@ export function ReviewStep({
                   <p className="text-sm font-medium text-[#0B0D10] truncate">{item.product.title}</p>
                   <p className="text-xs text-[#52606D]">
                     Talle {item.size} · Cantidad: {item.quantity}
-                    {(() => {
-                      const customLabel = formatPersonalizationLabel(
-                        item.customName,
-                        item.customNumber
-                      );
-                      return customLabel ? ` · Dorsal ${customLabel}` : '';
-                    })()}
                   </p>
                 </div>
                 <span className="text-sm font-semibold text-[#0B0D10] tabular-nums shrink-0">

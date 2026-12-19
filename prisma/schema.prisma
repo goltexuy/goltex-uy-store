@@ -376,7 +376,7 @@ model InstagramDailyStat {
 
 model HeroBanner {
   id             String    @id @default(cuid())
-  kicker         String    @default("GOLTEX.uy · Temporada Oficial")
+  kicker         String    @default("GOLTEX.uy — Tienda online de camisetas de fútbol en Uruguay")
   headline       String
   subheadline    String    @default("")
   ctaLabel       String    @default("Ver ofertas")

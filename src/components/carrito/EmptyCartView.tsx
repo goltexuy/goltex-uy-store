@@ -30,7 +30,7 @@ export function EmptyCartView({
         <ShoppingBag className="w-14 h-14 text-[#CBD5E1] mx-auto mb-3" />
         <h1 className="text-xl font-semibold text-[#0B0D10]">Tu carrito está vacío</h1>
         <p className="text-sm text-[#52606D] mt-1.5 max-w-md mx-auto">
-          Sumá camisetas oficiales de Uruguay, Peñarol, Nacional o clubes europeos para calcular el costo de envío a tu departamento y pagar hasta en 12 cuotas sin recargo.
+          Sumá camisetas de Uruguay, Peñarol, Nacional o clubes europeos para calcular el costo de envío a tu departamento. Pagá con Mercado Pago o transferencia bancaria.
         </p>
         <button
           type="button"

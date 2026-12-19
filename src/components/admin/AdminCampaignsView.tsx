@@ -698,7 +698,7 @@ export function AdminCampaignsView() {
                 required
                 value={bannerForm.headline}
                 onChange={(e) => setBannerForm((p) => ({ ...p, headline: e.target.value }))}
-                placeholder="Ej: CAMISETAS OFICIALES HASTA 25% OFF"
+                placeholder="Ej: CAMISETAS DE FÚTBOL · HASTA 25% OFF"
                 className="w-full h-9 px-3 rounded-[6px] border border-[#CBD5E1]"
               />
             </label>
@@ -709,7 +709,7 @@ export function AdminCampaignsView() {
                 rows={2}
                 value={bannerForm.subheadline}
                 onChange={(e) => setBannerForm((p) => ({ ...p, subheadline: e.target.value }))}
-                placeholder="Ej: Hasta 12 cuotas sin recargo y Envío Full a todo Uruguay"
+                placeholder="Ej: Versión Jugador, Hincha y Retro. Stock en Montevideo · Envío por DAC"
                 className="w-full p-2.5 rounded-[6px] border border-[#CBD5E1]"
               />
             </label>

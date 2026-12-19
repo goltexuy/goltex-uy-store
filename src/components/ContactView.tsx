@@ -29,8 +29,7 @@ interface ContactFormData {
 const TEMAS = [
   { value: 'stock', label: 'Consultar stock y talles' },
   { value: 'envio', label: 'Envíos y plazos de entrega' },
-  { value: 'pago', label: 'Medios de pago y promociones' },
-  { value: 'personalizado', label: 'Personalización (nombre/número)' },
+  { value: 'pago', label: 'Medios de pago' },
   { value: 'pedido', label: 'Seguimiento de mi pedido' },
   { value: 'otro', label: 'Otra consulta' },
 ];
@@ -159,7 +158,7 @@ export function ContactView() {
               <span className="text-celeste-primary">por WhatsApp</span>
             </h1>
             <p className="text-base sm:text-lg text-pitch-mid leading-relaxed max-w-2xl text-pretty">
-              Consultá stock, talles, estampados, promociones vigentes y envíos a los 19 departamentos de Uruguay.
+              Consultá stock, talles, envíos a los 19 departamentos y medios de pago.
               Sin bots, sin formularios eternos: te responde una persona real.
             </p>
 
@@ -183,7 +182,7 @@ export function ContactView() {
               </div>
               <div className="flex items-center gap-2 text-sm text-pitch-mid">
                 <Truck className="w-4 h-4 text-celeste-primary shrink-0" aria-hidden="true" />
-                <span>Envío a 19 dptos: {LOGISTICS_AGENCIES.join(', ')}</span>
+                <span>Envío a 19 dptos por DAC</span>
               </div>
             </div>
           </div>

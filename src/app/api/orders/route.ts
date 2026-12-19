@@ -5,7 +5,7 @@ import { JerseySize, Prisma, ShippingMethod } from '@prisma/client';
 import { prisma } from '../../../lib/prisma';
 import { getSessionUserId } from '../../../lib/auth';
 import { checkRateLimit, verifySameOrigin } from '../../../lib/rateLimit';
-import { ALL_SIZES, PERSONALIZATION_FEE, URUGUAY_DEPARTMENTS } from '../../../services/catalogService';
+import { ALL_SIZES, URUGUAY_DEPARTMENTS } from '../../../services/catalogService';
 import { calculateShippingOptions } from '../../../utils/formatters';
 import { sanitizeTextInput } from '../../../utils/security';
 
@@ -124,7 +124,6 @@ export async function POST(req: Request) {
       shippingCost?: number;
       paymentMethod?: string;
       installments?: number;
-      couponCode?: string;
       subtotal?: number;
       discountAmount?: number;
       total?: number;
@@ -210,19 +209,14 @@ export async function POST(req: Request) {
         );
       }
 
-      const safeCustomLabel = item.customLabel
-        ? sanitizeTextInput(item.customLabel, 60) || null
-        : null;
-      const customFee = safeCustomLabel ? PERSONALIZATION_FEE : 0;
-
       normalizedItems.push({
         productId: dbProduct.id,
         title: dbProduct.title,
         team: dbProduct.team,
         size: item.size as JerseySize,
         quantity: qty,
-        unitPrice: dbProduct.price + customFee,
-        customLabel: safeCustomLabel,
+        unitPrice: dbProduct.price,
+        customLabel: null,
       });
     }
 
@@ -231,11 +225,7 @@ export async function POST(req: Request) {
       0
     );
     const computedItemsCount = normalizedItems.reduce((sum, it) => sum + it.quantity, 0);
-    const COUPON_RATES: Record<string, number> = { GOLTEX10: 10, CELESTE15: 15 };
-    const normalizedCoupon = (body.couponCode || '').trim().toUpperCase();
-    const couponPercent = COUPON_RATES[normalizedCoupon] ?? 0;
-    const safeDiscount =
-      couponPercent > 0 ? Math.round((computedSubtotal * couponPercent) / 100) : 0;
+    const safeDiscount = 0;
 
     const shippingTitle =
       sanitizeTextInput(body.shippingTitle || 'Envío estándar', 100) || 'Envío estándar';
@@ -249,7 +239,7 @@ export async function POST(req: Request) {
 
     const shippingOptions = calculateShippingOptions(
       department,
-      Math.max(0, computedSubtotal - safeDiscount)
+      computedSubtotal
     );
     const chosenOption =
       shippingOptions.find((opt) =>
@@ -283,9 +273,8 @@ export async function POST(req: Request) {
           shippingCost: safeShippingCost,
           paymentMethod: sanitizeTextInput(body.paymentMethod || 'Tarjeta', 120) || 'Tarjeta',
           installments: Math.max(1, Math.min(12, Math.round(Number(body.installments) || 1))),
-          couponCode: normalizedCoupon || null,
           subtotal: computedSubtotal,
-          discountAmount: safeDiscount,
+          discountAmount: 0,
           total: computedTotal,
           itemsCount: computedItemsCount,
           items: {
