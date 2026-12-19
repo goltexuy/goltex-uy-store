@@ -104,7 +104,7 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
-      className="relative w-full h-[380px] md:h-[440px] lg:h-[500px] overflow-hidden bg-pitch group"
+      className="relative w-full min-h-[430px] h-[440px] md:h-[470px] lg:h-[520px] overflow-hidden bg-pitch group"
     >
       {/* Embla Swipeable Viewport */}
       <div ref={emblaRef} className="overflow-hidden h-full w-full cursor-grab active:cursor-grabbing">
@@ -131,8 +131,8 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
       <div className="absolute inset-x-0 bottom-0 h-32 hero-fade-bottom pointer-events-none" aria-hidden="true" />
 
       {/* Content Container */}
-      <div className="absolute inset-0 flex items-end z-10 pointer-events-none pb-10 md:pb-14 lg:pb-20">
-        <div className="w-full max-w-[1200px] mx-auto px-6">
+      <div className="absolute inset-0 flex items-end z-10 pointer-events-none pb-16 md:pb-20 lg:pb-24">
+        <div className="w-full max-w-[1200px] mx-auto px-4">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSlide.id}
@@ -176,8 +176,8 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
                 >
                   {activeSlide.ctaLabel}
                 </motion.button>
-                <span className="text-sm font-medium text-white/70 whitespace-nowrap hidden sm:inline">
-                  GOLTEX.uy · Pesos uruguayos ($U)
+                <span className="text-sm font-medium text-white/75 whitespace-nowrap hidden sm:inline">
+                  Precios en pesos uruguayos ($U)
                 </span>
               </motion.div>
             </motion.div>
@@ -190,21 +190,21 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
         type="button"
         onClick={handlePrev}
         aria-label="Banner anterior"
-        className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-12 h-20 md:w-14 md:h-24 bg-white/90 hover:bg-white text-celeste-deep rounded-r-full shadow-lg flex items-center justify-center opacity-0 md:opacity-60 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:w-16 active:scale-95"
+        className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-10 h-16 md:w-11 md:h-20 bg-white/90 hover:bg-white text-celeste-deep rounded-r-full shadow-lg flex items-center justify-center opacity-0 md:opacity-65 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 md:hover:w-13 active:scale-95"
       >
-        <ChevronLeft className="w-7 h-7 md:w-8 md:h-8" />
+        <ChevronLeft className="w-6 h-6 md:w-7 md:h-7" />
       </button>
       <button
         type="button"
         onClick={handleNext}
         aria-label="Siguiente banner"
-        className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-12 h-20 md:w-14 md:h-24 bg-white/90 hover:bg-white text-celeste-deep rounded-l-full shadow-lg flex items-center justify-center opacity-0 md:opacity-60 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:w-16 active:scale-95"
+        className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-10 h-16 md:w-11 md:h-20 bg-white/90 hover:bg-white text-celeste-deep rounded-l-full shadow-lg flex items-center justify-center opacity-0 md:opacity-65 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 md:hover:w-13 active:scale-95"
       >
-        <ChevronRight className="w-7 h-7 md:w-8 md:h-8" />
+        <ChevronRight className="w-6 h-6 md:w-7 md:h-7" />
       </button>
 
       {/* Pagination Dots with Live Autoplay Progress */}
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+      <div className="absolute bottom-11 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
         {slides.map((slide, idx) => {
           const isActive = idx === currentIndex;
           return (
