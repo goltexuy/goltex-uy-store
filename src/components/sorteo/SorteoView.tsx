@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -92,13 +92,13 @@ export function SorteoView({
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-text-primary pb-24 sm:pb-16">
+    <div className="min-h-screen bg-canvas text-text-primary pb-24 sm:pb-16">
       {/* Countdown Strip */}
       <div
         className={`w-full border-y border-border-subtle/60 ${
           countdown?.urgent
-            ? 'bg-sale-badge-strong text-white'
-            : 'bg-surface-container text-text-primary'
+            ? 'bg-clay text-white'
+            : 'bg-surface text-text-primary'
         }`}
       >
         <div className="max-w-[1160px] mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5 text-center">
@@ -109,7 +109,7 @@ export function SorteoView({
             </p>
           ) : (
             <>
-              <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-widest text-primary-container">
+              <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-widest text-celeste-deep">
                 <Clock className="w-4 h-4" aria-hidden="true" />
                 Las inscripciones cierran en
               </span>
@@ -127,7 +127,7 @@ export function SorteoView({
                   ].map((unit) => (
                     <div
                       key={unit.label}
-                      className="min-w-[54px] px-2 py-1 rounded-lg bg-pitch-deep/80 border border-border-subtle/80 text-center"
+                      className="min-w-[54px] px-2 py-1 rounded-lg bg-pitch text-white border border-border-subtle/80 text-center"
                     >
                       <span className="block text-lg sm:text-xl font-extrabold leading-none">
                         {unit.value}
@@ -153,13 +153,13 @@ export function SorteoView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Header */}
           <div className="lg:col-span-7 lg:row-start-1 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-container/15 border border-primary-container/35 text-primary-container text-xs font-bold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-celeste-soft border border-celeste/35 text-celeste-ink text-xs font-bold uppercase tracking-wider">
               <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
               Sorteo Reyes 2027 · Goltex.uy
             </div>
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold uppercase tracking-tight leading-[1.02] text-text-primary text-balance">
               Estrená camiseta{' '}
-              <span className="text-primary-container">gratis</span> este Reyes (6/01)
+              <span className="text-celeste-deep">gratis</span> este Reyes (6/01)
             </h1>
             <p className="text-base sm:text-lg text-text-secondary leading-relaxed max-w-2xl text-pretty">
               Mirá nuestro catálogo desde cualquier lugar de Uruguay, elegí{' '}
@@ -197,7 +197,7 @@ export function SorteoView({
                 {hasRegistered && (
                   <Link
                     href="/#catalogo-camisetas"
-                    className="min-h-10 inline-flex items-center text-xs sm:text-sm font-semibold text-primary-container hover:underline shrink-0"
+                    className="min-h-10 inline-flex items-center text-xs sm:text-sm font-semibold text-celeste-deep hover:underline shrink-0"
                   >
                     Ver todo el catálogo →
                   </Link>
@@ -207,9 +207,9 @@ export function SorteoView({
                 {featuredProducts.map((product) => (
                   <div
                     key={product.id}
-                    className="rounded-xl bg-surface-container border border-border-subtle overflow-hidden"
+                    className="rounded-xl bg-surface border border-border-subtle overflow-hidden"
                   >
-                    <div className="relative aspect-[4/5] bg-pitch-deep overflow-hidden">
+                    <div className="relative aspect-[4/5] bg-pitch overflow-hidden">
                       <JerseyImage
                         src={product.image}
                         alt={product.title}
@@ -239,8 +239,8 @@ export function SorteoView({
           ¿Qué incluye el premio?
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-2xl bg-surface-container border border-border-subtle p-5 space-y-2">
-            <Gift className="w-6 h-6 text-primary-container" aria-hidden="true" />
+          <div className="rounded-2xl bg-surface border border-border-subtle p-5 space-y-2">
+            <Gift className="w-6 h-6 text-celeste-deep" aria-hidden="true" />
             <h3 className="font-display text-xl font-bold uppercase text-text-primary">
               1 Camiseta a elección
             </h3>
@@ -250,8 +250,8 @@ export function SorteoView({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-surface-container border border-border-subtle p-5 space-y-2">
-            <Sparkles className="w-6 h-6 text-primary-container" aria-hidden="true" />
+          <div className="rounded-2xl bg-surface border border-border-subtle p-5 space-y-2">
+            <Sparkles className="w-6 h-6 text-celeste-deep" aria-hidden="true" />
             <h3 className="font-display text-xl font-bold uppercase text-text-primary">
               Calidad transparente
             </h3>
@@ -261,8 +261,8 @@ export function SorteoView({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-surface-container border border-border-subtle p-5 space-y-2">
-            <Truck className="w-6 h-6 text-primary-container" aria-hidden="true" />
+          <div className="rounded-2xl bg-surface border border-border-subtle p-5 space-y-2">
+            <Truck className="w-6 h-6 text-celeste-deep" aria-hidden="true" />
             <h3 className="font-display text-xl font-bold uppercase text-text-primary">
               Envío gratis a todo Uruguay
             </h3>
@@ -276,7 +276,7 @@ export function SorteoView({
 
       {/* How It Works */}
       <section className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-14">
-        <div className="rounded-2xl bg-surface-container border border-border-subtle p-6 sm:p-8 space-y-5">
+        <div className="rounded-2xl bg-surface border border-border-subtle p-6 sm:p-8 space-y-5">
           <h2 className="font-display text-3xl font-bold uppercase text-text-primary">
             Cómo funciona
           </h2>
@@ -299,7 +299,7 @@ export function SorteoView({
                 href={SORTEO_CONFIG.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary-container font-semibold hover:underline"
+                className="text-celeste-deep font-semibold hover:underline"
               >
                 {SORTEO_CONFIG.instagramHandle}
               </a>
@@ -313,7 +313,7 @@ export function SorteoView({
               Participar es gratis y sin obligación de compra.{' '}
               <Link
                 href="/sorteo/bases"
-                className="text-primary-container font-semibold hover:underline"
+                className="text-celeste-deep font-semibold hover:underline"
               >
                 Ver las bases completas
               </Link>
@@ -321,9 +321,9 @@ export function SorteoView({
             </li>
           </ul>
 
-          <div className="rounded-xl bg-pitch-deep border border-border-subtle p-4 flex items-start gap-3 text-xs sm:text-sm text-text-secondary">
+          <div className="rounded-xl bg-surface-subtle border border-border-subtle p-4 flex items-start gap-3 text-xs sm:text-sm text-text-secondary">
             <ShieldAlert
-              className="w-5 h-5 text-gold-edition shrink-0 mt-0.5"
+              className="w-5 h-5 text-sand shrink-0 mt-0.5"
               aria-hidden="true"
             />
             <p>
@@ -333,7 +333,7 @@ export function SorteoView({
                 href={SORTEO_CONFIG.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary-container hover:underline"
+                className="text-celeste-deep hover:underline"
               >
                 {SORTEO_CONFIG.instagramHandle}
               </a>{' '}
@@ -346,10 +346,10 @@ export function SorteoView({
 
       {/* Sticky Mobile CTA */}
       {showStickyCta && !isClosed && !hasRegistered && (
-        <div className="lg:hidden fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] sm:bottom-0 left-0 right-0 z-30 px-4 py-2.5 sm:pb-[calc(0.625rem+env(safe-area-inset-bottom))] bg-pitch-deep/95 backdrop-blur-md border-t border-border-subtle">
+        <div className="lg:hidden fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] sm:bottom-0 left-0 right-0 z-30 px-4 py-2.5 sm:pb-[calc(0.625rem+env(safe-area-inset-bottom))] bg-pitch/95 text-white backdrop-blur-md border-t border-border-subtle">
           <a
             href="#participar"
-            className="w-full min-h-11 rounded-xl bg-primary-container text-on-primary-container font-bold text-sm flex items-center justify-center shadow-lg"
+            className="w-full min-h-11 rounded-xl bg-celeste text-pitch font-bold text-sm flex items-center justify-center shadow-lg"
           >
             Quiero participar gratis
           </a>

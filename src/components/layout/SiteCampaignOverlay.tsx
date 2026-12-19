@@ -2,6 +2,7 @@
 // ./src/components/layout/SiteCampaignOverlay.tsx
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Bell, CheckCircle2, Gift, Loader2, Sparkles, X } from 'lucide-react';
 import { SiteCampaignDto } from '../../lib/campaigns';
 import { URUGUAY_DEPARTMENTS } from '../../services/catalogService';
@@ -18,7 +19,12 @@ interface SiteCampaignOverlayProps {
 const DISMISS_PREFIX = 'goltex_campaign_dismissed_';
 
 export function SiteCampaignOverlay({ campaigns }: SiteCampaignOverlayProps) {
+  const pathname = usePathname() || '/';
   const { showToast, department: storeDepartment } = useStore();
+  const hideFloatingPill =
+    pathname.startsWith('/carrito') ||
+    pathname.startsWith('/ingresar') ||
+    pathname.startsWith('/sorteo');
 
   const activeAlert = campaigns.find((c) => c.type === 'alert') ?? null;
   const activeModal =
@@ -176,7 +182,7 @@ export function SiteCampaignOverlay({ campaigns }: SiteCampaignOverlayProps) {
       )}
 
       {/* 2. Floating Re-open Pill when a Raffle / Promo Modal is active */}
-      {activeModal && !modalOpen && (
+      {activeModal && !modalOpen && !hideFloatingPill && (
         <button
           type="button"
           onClick={() => setModalOpen(true)}

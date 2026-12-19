@@ -105,6 +105,7 @@ export function ProductSpecsAndQuestions({
             value={questionInput}
             onChange={(e) => setQuestionInput(e.target.value)}
             placeholder="Escribí tu pregunta sobre talles, envío o pago..."
+            aria-label="Escribí tu pregunta sobre esta camiseta"
             className="flex-1 h-11 px-4 rounded-[6px] border border-[#CBD5E1] text-sm text-[#0B0D10] focus:outline-none focus:ring-2 focus:ring-[#24B3F0]"
           />
           <button

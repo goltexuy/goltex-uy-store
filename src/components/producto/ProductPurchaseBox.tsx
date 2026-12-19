@@ -179,6 +179,7 @@ export function ProductPurchaseBox({
         <label htmlFor="pdp-qty" className="text-[#0B0D10]">Cantidad:</label>
         <select
           id="pdp-qty"
+          aria-label="Cantidad de camisetas"
           value={quantity}
           onChange={(e) => onChangeQuantity(Number(e.target.value))}
           disabled={availableStock <= 0}

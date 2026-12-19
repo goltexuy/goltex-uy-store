@@ -2,6 +2,7 @@
 // ./src/components/layout/Footer.tsx
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ChevronDown, CreditCard, MessageCircle, Truck } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 
@@ -37,9 +38,11 @@ const FAQ_ITEMS = [
 ];
 
 export function Footer() {
+  const pathname = usePathname() || '/';
   const { setIsPaymentModalOpen, setIsLocationModalOpen, setActiveCategory, goHome, openOrdersPage } =
     useStore();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const hideFaqSection = pathname.startsWith('/contacto');
 
   const navigateCategory = (cat: 'futbol-uruguayo' | 'selecciones' | 'clubes-europeos' | 'retro') => {
     goHome();
@@ -99,7 +102,8 @@ export function Footer() {
         </div>
       </div>
 
-      {/* Preguntas Frecuentes */}
+      {/* Preguntas Frecuentes (omitida en /contacto para evitar duplicación con Preguntas rápidas) */}
+      {!hideFaqSection && (
       <section aria-labelledby="footer-faq-heading" className="max-w-[1200px] mx-auto px-4 py-10 border-b border-border-subtle">
         <div className="max-w-[780px] mx-auto">
           <h2 id="footer-faq-heading" className="text-xl font-bold text-text-primary">
@@ -139,6 +143,7 @@ export function Footer() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Compact Bottom Links & Brand Lockup */}
       <div className="max-w-[1200px] mx-auto px-4 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-text-tertiary">
@@ -153,6 +158,9 @@ export function Footer() {
               GOLTEX<span className="text-celeste-deep not-italic">.uy</span>
             </span>
           </div>
+          <Link href="/catalogo" className="hover:text-text-primary">
+            Catálogo completo
+          </Link>
           <button type="button" onClick={() => navigateCategory('futbol-uruguayo')} className="hover:text-text-primary">
             Fútbol Uruguayo
           </button>
@@ -171,6 +179,9 @@ export function Footer() {
           <button type="button" onClick={() => setIsPaymentModalOpen(true)} className="hover:text-text-primary">
             Medios de pago
           </button>
+          <Link href="/contacto" className="hover:text-text-primary">
+            Contacto
+          </Link>
           <Link href="/ingresar" className="hover:text-text-primary">
             Ingresar / Registro
           </Link>

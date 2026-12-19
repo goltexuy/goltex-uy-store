@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useId, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -302,9 +302,9 @@ export function SorteoRegistrationCard({
       </div>
 
       {showOfferHeader && (
-        <div className="rounded-2xl bg-surface-container border border-border-subtle p-4 space-y-3">
+        <div className="rounded-2xl bg-surface border border-border-subtle p-4 space-y-3">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-pitch-deep border border-border-subtle flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-surface-elevated border border-border-subtle flex items-center justify-center shrink-0">
               <GoltexLogo
                 variant="circular"
                 surface="dark"
@@ -314,7 +314,7 @@ export function SorteoRegistrationCard({
             </div>
             <div className="min-w-0">
               <p className="font-display text-lg sm:text-xl font-bold uppercase text-text-primary leading-tight flex items-center gap-1.5">
-                <Gift className="w-4 h-4 text-primary-container shrink-0" aria-hidden="true" />
+                <Gift className="w-4 h-4 text-celeste-deep shrink-0" aria-hidden="true" />
                 <span>Camiseta a elección + Envío gratis</span>
               </p>
               <p className="text-xs sm:text-sm text-text-secondary">
@@ -331,8 +331,8 @@ export function SorteoRegistrationCard({
           </div>
 
           {refParam && (
-            <p className="rounded-xl bg-primary-container/15 border border-primary-container/35 px-3 py-2 text-xs font-semibold text-text-primary flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary-container shrink-0" aria-hidden="true" />
+            <p className="rounded-xl bg-celeste-soft border border-celeste/35 px-3 py-2 text-xs font-semibold text-text-primary flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-celeste-deep shrink-0" aria-hidden="true" />
               <span>
                 Te pasaron este link: anotate gratis y sumale una chance a quien te invitó.
               </span>
@@ -354,7 +354,7 @@ export function SorteoRegistrationCard({
       )}
 
       {isClosed ? (
-        <div className="rounded-2xl bg-surface-container border border-border-subtle p-6 text-center space-y-4">
+        <div className="rounded-2xl bg-surface border border-border-subtle p-6 text-center space-y-4">
           <h2 className="font-display text-3xl font-bold uppercase text-text-primary">
             Inscripciones cerradas, sorteamos el {SORTEO_CONFIG.drawShortLabel}
           </h2>
@@ -368,18 +368,18 @@ export function SorteoRegistrationCard({
             href={SORTEO_CONFIG.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full min-h-12 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-bold text-sm flex items-center justify-center transition-colors"
+            className="w-full min-h-12 rounded-xl bg-celeste hover:bg-celeste-deep text-pitch hover:text-white font-bold text-sm flex items-center justify-center transition-colors"
           >
             Seguir a {SORTEO_CONFIG.instagramHandle}
           </a>
         </div>
       ) : registered ? (
-        <div className="rounded-2xl bg-surface-container border-2 border-primary-container p-5 sm:p-6 space-y-4">
+        <div className="rounded-2xl bg-surface border-2 border-celeste p-5 sm:p-6 space-y-4">
           <div className="text-center space-y-1.5">
             <div className="w-12 h-12 rounded-full bg-status-valid/15 border border-status-valid/40 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7 text-status-valid" aria-hidden="true" />
             </div>
-            <p className="text-xs font-bold uppercase tracking-tight text-primary-container">
+            <p className="text-xs font-bold uppercase tracking-tight text-celeste-deep">
               {registered.alreadyRegistered
                 ? 'Ya estabas inscripto/a'
                 : '¡Inscripción confirmada!'}
@@ -400,12 +400,12 @@ export function SorteoRegistrationCard({
             </p>
           </div>
 
-          <div className="rounded-xl bg-pitch-deep border border-border-subtle p-3.5 space-y-2.5">
+          <div className="rounded-xl bg-surface-elevated border border-border-subtle p-3.5 space-y-2.5">
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className="text-text-secondary uppercase tracking-wider">
                 Chances extra por compartir
               </span>
-              <span className="text-primary-container font-mono">
+              <span className="text-celeste-deep font-mono">
                 {registered.extraChances} / {SORTEO_CONFIG.maxExtraChances}
               </span>
             </div>
@@ -416,7 +416,7 @@ export function SorteoRegistrationCard({
                   className={`h-2 rounded-sm ${
                     idx < registered.extraChances
                       ? 'bg-status-valid'
-                      : 'bg-surface-container-highest'
+                      : 'bg-surface-subtle'
                   }`}
                 />
               ))}
@@ -444,12 +444,12 @@ export function SorteoRegistrationCard({
                 readOnly
                 value={referralUrl}
                 onFocus={(e) => e.currentTarget.select()}
-                className="flex-1 min-w-0 min-h-12 px-3 rounded-xl bg-pitch-deep border border-border-subtle text-sm text-text-primary font-mono"
+                className="flex-1 min-w-0 min-h-12 px-3 rounded-xl bg-surface-elevated border border-border-subtle text-sm text-text-primary font-mono"
               />
               <button
                 type="button"
                 onClick={handleCopyReferral}
-                className="min-h-12 px-4 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-border-subtle text-xs font-bold text-text-primary inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="min-h-12 px-4 rounded-xl bg-surface-subtle hover:bg-surface-subtle border border-border-subtle text-xs font-bold text-text-primary inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Copy className="w-4 h-4" aria-hidden="true" />
                 {copiedLink ? '¡Copiado!' : 'Copiar mi link'}
@@ -466,14 +466,14 @@ export function SorteoRegistrationCard({
               href={buildSorteoWhatsAppShareUrl(referralUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full min-h-12 rounded-xl bg-status-valid hover:opacity-90 text-pitch-deep font-bold text-sm flex items-center justify-center gap-2 transition-opacity"
+              className="w-full min-h-12 rounded-xl bg-grass hover:opacity-90 text-white font-bold text-sm flex items-center justify-center gap-2 transition-opacity"
             >
               <Share2 className="w-4 h-4" aria-hidden="true" />
               Compartir por WhatsApp (+1 chance)
             </a>
             <Link
               href="/#catalogo-camisetas"
-              className="w-full min-h-11 rounded-xl bg-pitch-deep hover:bg-surface-container-high border border-border-subtle text-text-primary font-semibold text-xs sm:text-sm flex items-center justify-center transition-colors"
+              className="w-full min-h-11 rounded-xl bg-surface-elevated hover:bg-surface-subtle border border-border-subtle text-text-primary font-semibold text-xs sm:text-sm flex items-center justify-center transition-colors"
             >
               Explorar catálogo de Goltex.uy →
             </Link>
@@ -486,7 +486,7 @@ export function SorteoRegistrationCard({
           aria-labelledby={headingId}
           onSubmit={handleSubmit}
           noValidate
-          className="rounded-2xl bg-surface-container border border-border-subtle p-5 sm:p-6 space-y-3.5 shadow-xl"
+          className="rounded-2xl bg-surface border border-border-subtle p-5 sm:p-6 space-y-3.5 shadow-xl"
         >
           <div className="space-y-1">
             <h2
@@ -540,7 +540,7 @@ export function SorteoRegistrationCard({
               aria-invalid={fieldErrors.nombre ? 'true' : 'false'}
               aria-describedby={fieldErrors.nombre ? nombreErrId : undefined}
               placeholder="Ej. Martín"
-              className="w-full min-h-12 px-3.5 rounded-xl bg-pitch-deep border border-border-subtle text-base text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary-container focus:border-primary-container"
+              className="w-full min-h-12 px-3.5 rounded-xl bg-surface-elevated border border-border-subtle text-base text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-deep focus:border-celeste-deep"
             />
             {fieldErrors.nombre && (
               <p
@@ -587,7 +587,7 @@ export function SorteoRegistrationCard({
               aria-invalid={fieldErrors.email ? 'true' : 'false'}
               aria-describedby={fieldErrors.email ? emailErrId : undefined}
               placeholder="tu@email.com"
-              className="w-full min-h-12 px-3.5 rounded-xl bg-pitch-deep border border-border-subtle text-base text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary-container focus:border-primary-container"
+              className="w-full min-h-12 px-3.5 rounded-xl bg-surface-elevated border border-border-subtle text-base text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-deep focus:border-celeste-deep"
             />
             {emailSuggestion && !emailSuggestionDismissed && (
               <div className="mt-1.5 text-xs text-text-secondary space-y-1">
@@ -603,7 +603,7 @@ export function SorteoRegistrationCard({
                       const err = validateField('email', emailSuggestion);
                       setFieldErrors((prev) => ({ ...prev, email: err || undefined }));
                     }}
-                    className="min-h-10 inline-flex items-center text-primary-container underline font-semibold cursor-pointer"
+                    className="min-h-10 inline-flex items-center text-celeste-deep underline font-semibold cursor-pointer"
                   >
                     {emailSuggestion}
                   </button>
@@ -645,7 +645,7 @@ export function SorteoRegistrationCard({
             <div className="flex">
               <span
                 aria-hidden="true"
-                className="inline-flex items-center px-3 rounded-l-xl bg-surface-container-high border border-r-0 border-border-subtle text-sm font-semibold text-text-secondary"
+                className="inline-flex items-center px-3 rounded-l-xl bg-surface-subtle border border-r-0 border-border-subtle text-sm font-semibold text-text-secondary"
               >
                 +598
               </span>
@@ -678,7 +678,7 @@ export function SorteoRegistrationCard({
                     : whatsappHelpId
                 }
                 placeholder="99 123 456"
-                className="flex-1 min-w-0 min-h-12 px-3.5 rounded-r-xl bg-pitch-deep border border-border-subtle text-base text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary-container focus:border-primary-container"
+                className="flex-1 min-w-0 min-h-12 px-3.5 rounded-r-xl bg-surface-elevated border border-border-subtle text-base text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-deep focus:border-celeste-deep"
               />
             </div>
             {fieldErrors.whatsapp && (
@@ -710,7 +710,7 @@ export function SorteoRegistrationCard({
               value={favorito}
               onChange={(e) => setFavorito(e.target.value)}
               placeholder="Ej. Uruguay, Peñarol, Nacional, Real Madrid…"
-              className="w-full min-h-12 px-3.5 rounded-xl bg-pitch-deep border border-border-subtle text-base text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-primary-container focus:border-primary-container"
+              className="w-full min-h-12 px-3.5 rounded-xl bg-surface-elevated border border-border-subtle text-base text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus-visible:outline-2 focus-visible:outline-celeste-deep focus:border-celeste-deep"
             />
           </div>
 
@@ -750,7 +750,7 @@ export function SorteoRegistrationCard({
                   aria-describedby={
                     fieldErrors.consentimiento ? consentimientoErrId : undefined
                   }
-                  className="mt-0.5 w-5 h-5 rounded border-border-subtle accent-primary-container shrink-0"
+                  className="mt-0.5 w-5 h-5 rounded border-border-subtle accent-celeste-deep shrink-0"
                 />
                 <span>
                   Quiero recibir novedades y promociones de Goltex.uy por email y WhatsApp (opcional).
@@ -786,14 +786,14 @@ export function SorteoRegistrationCard({
                   }}
                   aria-invalid={fieldErrors.mayor18 ? 'true' : 'false'}
                   aria-describedby={fieldErrors.mayor18 ? mayor18ErrId : undefined}
-                  className="mt-0.5 w-5 h-5 rounded border-border-subtle accent-primary-container shrink-0"
+                  className="mt-0.5 w-5 h-5 rounded border-border-subtle accent-celeste-deep shrink-0"
                 />
                 <span>
                   Soy mayor de 18 años y acepto las{' '}
                   <Link
                     href="/sorteo/bases"
                     target="_blank"
-                    className="text-primary-container underline font-semibold"
+                    className="text-celeste-deep underline font-semibold"
                   >
                     bases del sorteo
                   </Link>
@@ -815,7 +815,7 @@ export function SorteoRegistrationCard({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-12 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-bold text-base transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
+            className="w-full min-h-12 rounded-xl bg-celeste hover:bg-celeste-deep text-pitch hover:text-white font-bold text-base transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
           >
             {submitting ? (
               <>

@@ -54,6 +54,7 @@ export function EmptyCartView({
               <button
                 type="button"
                 onClick={() => onOpenProduct(product.id)}
+                aria-label={`Ver ${product.title}`}
                 className="w-20 h-20 rounded border border-[#E2E8F0] overflow-hidden shrink-0 bg-white"
               >
                 <JerseyVisual product={product} />
