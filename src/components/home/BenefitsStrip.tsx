@@ -1,6 +1,6 @@
 'use client';
 // ./src/components/home/BenefitsStrip.tsx
-import { Camera, CreditCard, MapPin, Tag } from 'lucide-react';
+import { Camera, CreditCard, MapPin, Shirt, Truck, MessageCircle } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 
 export function BenefitsStrip() {
@@ -12,9 +12,9 @@ export function BenefitsStrip() {
 
   const items = [
     {
-      icon: Camera,
-      title: 'Fotos y video reales',
-      subtitle: 'Ves tela, escudo y talle antes de transferir.',
+      icon: Shirt,
+      title: 'Ver la camiseta antes de pagar',
+      subtitle: 'Te mandamos fotos y video reales de tu talle, escudo y tela.',
       actionLabel: 'Explorar modelos',
       onClick: () => {
         setActiveCategory('todos');
@@ -22,57 +22,55 @@ export function BenefitsStrip() {
       },
     },
     {
-      icon: Tag,
-      title: 'Cualquier modelo',
-      subtitle: 'Stock inmediato o pedido por encargo.',
-      actionLabel: 'Ver catálogo',
-      onClick: () => {
-        setActiveCategory('todos');
-        scrollToCatalog();
-      },
+      icon: MessageCircle,
+      title: 'Confirmamos por WhatsApp',
+      subtitle: 'Stock, talle y promo confirmados antes de coordinar el pago.',
+      actionLabel: 'Ver cómo funciona',
+      onClick: () => setIsLocationModalOpen(true),
     },
     {
-      icon: MapPin,
-      title: 'Los 19 departamentos',
-      subtitle: 'DAC, Mirtrans y Correo Uruguayo con seguimiento.',
-      actionLabel: 'Consultar envíos',
+      icon: Truck,
+      title: 'Envíos a los 19 departamentos',
+      subtitle: 'DAC, Mirtrans y Correo Uruguayo con seguimiento en tiempo real.',
+      actionLabel: 'Consultar tu zona',
       onClick: () => setIsLocationModalOpen(true),
     },
     {
       icon: CreditCard,
-      title: 'Medios de pago locales',
-      subtitle: 'Transferencia, Mercado Pago o efectivo.',
-      actionLabel: 'Ver formas de pago',
+      title: 'Pago flexible y local',
+      subtitle: 'Transferencia, Mercado Pago o efectivo a coordinar.',
+      actionLabel: 'Ver medios de pago',
       onClick: () => setIsPaymentModalOpen(true),
     },
   ];
 
   return (
-    <section aria-label="Por qué comprar en GOLTEX.uy" className="max-w-[1200px] mx-auto px-4 -mt-10 relative z-20">
-      <div className="bg-white rounded-[8px] border border-[#E2E8F0]/90 shadow-[var(--shadow-card)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EEF2F6]">
-        {items.map((item) => {
+    <section aria-label="Por qué comprar en GOLTEX.uy" className="max-w-[1200px] mx-auto px-4 -mt-8 relative z-20">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {items.map((item, index) => {
           const Icon = item.icon;
           return (
             <button
               key={item.title}
               type="button"
               onClick={item.onClick}
-              className="group p-5 flex items-start gap-3.5 text-left hover:bg-[#F8FAFC] transition-colors first:rounded-t-[8px] sm:first:rounded-l-[8px] sm:first:rounded-tr-none last:rounded-b-[8px] sm:last:rounded-r-[8px] sm:last:rounded-bl-none"
+              className="group card-base card-hover p-5 flex flex-col gap-3 text-left animate-slide-up"
+              style={{ animationDelay: `${index * 80}ms` }}
             >
-              <span className="w-10 h-10 rounded-full bg-[#E0F4FD] border border-[#24B3F0]/30 flex items-center justify-center text-[#0284C7] shrink-0 mt-0.5 transition-transform duration-200 group-hover:scale-105 group-hover:bg-[#24B3F0]/20">
-                <Icon className="w-5 h-5" />
+              <span className="w-12 h-12 rounded-xl bg-celeste-soft border border-celeste/30 flex items-center justify-center text-celeste-deep shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-celeste group-hover:text-white group-hover:border-celeste">
+                <Icon className="w-6 h-6" aria-hidden="true" />
               </span>
-              <span className="min-w-0">
-                <span className="block text-[15px] font-semibold text-[#0B0D10] leading-snug group-hover:text-[#0284C7] transition-colors">
+              <div className="flex-1 min-w-0">
+                <h3 className="text-base font-semibold text-text-primary leading-snug group-hover:text-celeste-deep transition-colors">
                   {item.title}
-                </span>
-                <span className="block text-xs text-[#52606D] mt-0.5 leading-snug">
+                </h3>
+                <p className="text-sm text-text-secondary mt-1 leading-snug">
                   {item.subtitle}
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] mt-1.5 group-hover:underline">
+                </p>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-celeste-deep mt-2 group-hover:underline">
                   {item.actionLabel}
                 </span>
-              </span>
+              </div>
             </button>
           );
         })}

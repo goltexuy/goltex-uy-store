@@ -1,5 +1,5 @@
 'use client';
-// ./src/components/Header.tsx
+// ./src/components/layout/Header.tsx
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
@@ -96,8 +96,8 @@ export function Header() {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full bg-[#24B3F0] border-b border-black/10 text-[#0B0D10] transition-shadow duration-200 ${
-          isScrolled ? 'shadow-[0_10px_28px_-10px_rgba(11,13,16,0.28)]' : ''
+        className={`sticky top-0 z-40 w-full bg-celeste border-b border-pitch/10 text-pitch transition-all duration-200 ${
+          isScrolled ? 'shadow-[0_12px_32px_-12px_rgba(11,13,16,0.3)]' : ''
         }`}
       >
         <div className="max-w-[1200px] mx-auto px-4 h-16 flex items-center justify-between gap-4">
@@ -105,7 +105,7 @@ export function Header() {
           <button
             type="button"
             onClick={handleBrandClick}
-            className="group flex items-center gap-2.5 shrink-0 text-left focus-visible:outline-2 focus-visible:outline-[#0B0D10] rounded transition-transform duration-200 ease-out hover:-translate-y-0.5"
+            className="group flex items-center gap-2.5 shrink-0 text-left focus-visible:outline-2 focus-visible:outline-pitch rounded transition-transform duration-200 ease-out hover:-translate-y-0.5"
             aria-label="GOLTEX.uy Inicio"
           >
             <img
@@ -114,14 +114,14 @@ export function Header() {
               className="w-10 h-10 rounded-full object-cover shadow-xs shrink-0 bg-white"
             />
             <span className="font-bold italic text-[20px] tracking-tight text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)] leading-none whitespace-nowrap">
-              GOLTEX<span className="text-[#0B0D10] not-italic font-extrabold">.uy</span>
+              GOLTEX<span className="text-pitch not-italic font-extrabold">.uy</span>
             </span>
           </button>
 
-          {/* Center: Page Links with Icons & NavMenuOverlay kinetic format */}
+          {/* Center: Page Links with Icons & Kinetic Nav */}
           <nav
             aria-label="Navegación principal"
-            className="hidden md:flex items-center justify-center gap-6 lg:gap-8 text-[14px]"
+            className="hidden md:flex items-center justify-center gap-5 lg:gap-7 text-sm"
           >
             <button
               type="button"
@@ -129,15 +129,15 @@ export function Header() {
               onClick={handleCatalogClick}
               className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
                 activeView === 'home'
-                  ? 'text-[#0B0D10] font-bold'
-                  : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+                  ? 'text-pitch font-bold'
+                  : 'text-pitch/80 hover:text-pitch font-semibold'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
-                <LayoutGrid className="w-4 h-4 shrink-0" />
+                <LayoutGrid className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <SplitTextHover text="Catálogo" staggerMs={14} />
               </span>
-              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-pitch" strokeWidth={6} />
             </button>
 
             <button
@@ -146,18 +146,18 @@ export function Header() {
               onClick={() => openOrdersPage()}
               className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
                 activeView === 'orders'
-                  ? 'text-[#0B0D10] font-bold'
-                  : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+                  ? 'text-pitch font-bold'
+                  : 'text-pitch/80 hover:text-pitch font-semibold'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
-                <Package className="w-4 h-4 shrink-0" />
+                <Package className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <SplitTextHover
                   text={orderHistory.length > 0 ? `Mis compras (${orderHistory.length})` : 'Mis compras'}
                   staggerMs={12}
                 />
               </span>
-              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-pitch" strokeWidth={6} />
             </button>
 
             <Link
@@ -165,15 +165,15 @@ export function Header() {
               data-active={activeView === 'sorteo' ? 'true' : 'false'}
               className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
                 activeView === 'sorteo'
-                  ? 'text-[#0B0D10] font-bold'
-                  : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+                  ? 'text-pitch font-bold'
+                  : 'text-pitch/80 hover:text-pitch font-semibold'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
-                <Gift className="w-4 h-4 shrink-0" />
+                <Gift className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <SplitTextHover text="Sorteo Reyes" staggerMs={14} />
               </span>
-              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-pitch" strokeWidth={6} />
             </Link>
 
             <Link
@@ -181,15 +181,15 @@ export function Header() {
               data-active={activeView === 'contacto' ? 'true' : 'false'}
               className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
                 activeView === 'contacto'
-                  ? 'text-[#0B0D10] font-bold'
-                  : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+                  ? 'text-pitch font-bold'
+                  : 'text-pitch/80 hover:text-pitch font-semibold'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
-                <MessageCircle className="w-4 h-4 shrink-0" />
+                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <SplitTextHover text="Contacto" staggerMs={14} />
               </span>
-              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+              <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-pitch" strokeWidth={6} />
             </Link>
 
             {currentUser ? (
@@ -199,15 +199,15 @@ export function Header() {
                   data-active={activeView === 'account' ? 'true' : 'false'}
                   className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
                     activeView === 'account'
-                      ? 'text-[#0B0D10] font-bold'
-                      : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+                      ? 'text-pitch font-bold'
+                      : 'text-pitch/80 hover:text-pitch font-semibold'
                   }`}
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <User className="w-4 h-4 shrink-0" />
+                    <User className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <SplitTextHover text={currentUser.name.split(' ')[0]} staggerMs={14} />
                   </span>
-                  <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+                  <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-pitch" strokeWidth={6} />
                 </Link>
 
                 {currentUser.role === 'admin' && (
@@ -216,15 +216,15 @@ export function Header() {
                     data-active={activeView === 'admin' ? 'true' : 'false'}
                     className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
                       activeView === 'admin'
-                        ? 'text-[#0B0D10] font-bold'
-                        : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+                        ? 'text-pitch font-bold'
+                        : 'text-pitch/80 hover:text-pitch font-semibold'
                     }`}
                   >
                     <span className="inline-flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 shrink-0" />
+                      <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <SplitTextHover text="Admin" staggerMs={14} />
                     </span>
-                    <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+                    <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-pitch" strokeWidth={6} />
                   </Link>
                 )}
               </>
@@ -234,28 +234,28 @@ export function Header() {
                 data-active={activeView === 'auth' ? 'true' : 'false'}
                 className={`nav-link-item nav-split-trigger relative inline-flex flex-col items-start whitespace-nowrap shrink-0 pt-1 pb-1 transition-colors ${
                   activeView === 'auth'
-                    ? 'text-[#0B0D10] font-bold'
-                    : 'text-[#0B0D10]/85 hover:text-[#0B0D10] font-semibold'
+                    ? 'text-pitch font-bold'
+                    : 'text-pitch/80 hover:text-pitch font-semibold'
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <User className="w-4 h-4 shrink-0" />
+                  <User className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <SplitTextHover text="Ingresá" staggerMs={14} />
                 </span>
-                <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-[#0B0D10]" strokeWidth={6} />
+                <NavCurveUnderline className="w-full h-1.5 mt-0.5 text-pitch" strokeWidth={6} />
               </Link>
             )}
           </nav>
 
-          {/* Right: Location, Favorites, Cart & Overlay Menu Trigger */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Right: Location, Favorites, Cart & Menu Trigger */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsLocationModalOpen(true)}
               aria-label={`Cambiar departamento de envío (${department})`}
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B0D10]/90 hover:text-[#0B0D10] hover:bg-black/5 px-2 py-1.5 rounded-[4px] transition-colors whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-pitch/90 hover:text-pitch hover:bg-pitch/5 px-2.5 py-1.5 rounded-[var(--radius-sm)] transition-colors whitespace-nowrap"
             >
-              <MapPin className="w-4 h-4 shrink-0" />
+              <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="hidden lg:inline">{department}</span>
             </button>
 
@@ -263,11 +263,11 @@ export function Header() {
               type="button"
               onClick={() => setIsFavoritesOpen(true)}
               aria-label="Favoritos"
-              className="relative p-2 text-[#0B0D10] hover:bg-black/5 rounded-[4px] transition-colors"
+              className="relative p-2 text-pitch hover:bg-pitch/5 rounded-[var(--radius-sm)] transition-colors"
             >
               <Heart className="w-5 h-5" />
               {favorites.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#0B0D10] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-pitch text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {favorites.length}
                 </span>
               )}
@@ -277,11 +277,11 @@ export function Header() {
               type="button"
               onClick={() => openCartPage('cart')}
               aria-label={`Carrito con ${cartCount} productos`}
-              className="relative p-2 text-[#0B0D10] hover:bg-black/5 rounded-[4px] transition-colors"
+              className="relative p-2 text-pitch hover:bg-pitch/5 rounded-[var(--radius-sm)] transition-colors"
             >
               <ShoppingCart className="w-5 h-5" />
               {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#0B0D10] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-celeste text-pitch text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {cartCount}
                 </span>
               )}
@@ -292,7 +292,7 @@ export function Header() {
               onClick={() => setIsMenuOpen(true)}
               aria-label="Abrir menú principal"
               aria-expanded={isMenuOpen}
-              className="w-9 h-9 rounded-[4px] bg-[#0B0D10] text-white flex items-center justify-center hover:bg-[#1E293B] transition-colors shrink-0"
+              className="w-9 h-9 rounded-[var(--radius-sm)] bg-pitch text-white flex items-center justify-center hover:bg-pitch-soft transition-colors shrink-0"
             >
               <Menu className="w-4 h-4" />
             </button>

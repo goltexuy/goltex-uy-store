@@ -92,7 +92,7 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
-      className="relative w-full h-[350px] md:h-[416px] overflow-hidden bg-[#0B0D10] group"
+      className="relative w-full h-[380px] md:h-[440px] lg:h-[500px] overflow-hidden bg-pitch group"
     >
       {/* Embla Swipeable Viewport */}
       <div ref={emblaRef} className="overflow-hidden h-full w-full cursor-grab active:cursor-grabbing">
@@ -106,56 +106,52 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
                 className="w-full h-full object-cover object-center select-none"
                 draggable={false}
               />
+              {/* Subtle vignette for depth */}
+              <div className="absolute inset-0 bg-gradient-to-r from-pitch/90 via-pitch/40 to-transparent pointer-events-none" aria-hidden="true" />
             </div>
           ))}
         </div>
       </div>
 
-      {/* Contrast Scrim for 4.5:1+ Legibility */}
-      <div
-        className="absolute inset-0 bg-gradient-to-r from-[#0B0D10]/95 via-[#0B0D10]/78 to-[#0B0D10]/20 pointer-events-none"
-        aria-hidden="true"
-      />
-
-      {/* Classic Mercado Libre bottom fade into #EEF2F6 canvas */}
-      <div className="absolute inset-x-0 bottom-0 h-28 ml-hero-fade pointer-events-none" aria-hidden="true" />
+      {/* Bottom fade into canvas */}
+      <div className="absolute inset-x-0 bottom-0 h-32 hero-fade-bottom pointer-events-none" aria-hidden="true" />
 
       {/* Content Container */}
-      <div className="absolute inset-0 flex items-center z-10 pointer-events-none">
-        <div className="w-full max-w-[1200px] mx-auto px-6 pb-10">
+      <div className="absolute inset-0 flex items-end z-10 pointer-events-none pb-10 md:pb-14 lg:pb-20">
+        <div className="w-full max-w-[1200px] mx-auto px-6">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSlide.id}
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-[540px] pointer-events-auto"
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="max-w-[600px] pointer-events-auto"
             >
-              <p className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-[#24B3F0] mb-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#24B3F0]" aria-hidden="true" />
+              <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-celeste mb-3">
+                <span className="w-2 h-2 rounded-full bg-celeste" aria-hidden="true" />
                 {activeSlide.kicker}
               </p>
               <h1
-                className="font-display text-white font-bold tracking-tight leading-[1.02] text-[clamp(2.25rem,4.5vw,3.5rem)] drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
+                className="font-display text-white font-extrabold tracking-tight leading-[1.0] text-[clamp(2.5rem,5vw,4rem)] drop-shadow-[0_4px_20px_rgba(0,0,0,0.4)]"
                 style={{ textWrap: 'balance' }}
               >
                 {activeSlide.headline}
               </h1>
-              <p className="mt-3 text-[15px] md:text-[16px] text-white/90 leading-relaxed max-w-[46ch]">
+              <p className="mt-4 text-base md:text-lg text-white/90 leading-relaxed max-w-[50ch]">
                 {activeSlide.subheadline}
               </p>
-              <div className="mt-5 flex flex-wrap items-center gap-4">
+              <div className="mt-6 flex flex-wrap items-center gap-4">
                 <motion.button
                   type="button"
-                  whileHover={{ y: -1 }}
-                  whileTap={{ scale: 0.97 }}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.96 }}
                   onClick={handleCtaClick}
-                  className="px-6 py-2.5 rounded-[6px] bg-[#24B3F0] hover:bg-[#199FD8] text-[#0B0D10] text-sm font-bold shadow-[0_6px_18px_-4px_rgba(36,179,240,0.55)] transition-colors whitespace-nowrap"
+                  className="btn-primary px-7 py-3 text-base shadow-[var(--shadow-celeste-glow)] whitespace-nowrap"
                 >
                   {activeSlide.ctaLabel}
                 </motion.button>
-                <span className="text-xs font-medium text-white/80 whitespace-nowrap">
+                <span className="text-sm font-medium text-white/70 whitespace-nowrap hidden sm:inline">
                   GOLTEX.uy · Pesos uruguayos ($U)
                 </span>
               </div>
@@ -164,26 +160,26 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
         </div>
       </div>
 
-      {/* Left / Right Mercado Libre Carousel Controls */}
+      {/* Carousel Controls - refined */}
       <button
         type="button"
         onClick={handlePrev}
         aria-label="Banner anterior"
-        className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-10 h-16 bg-white/95 hover:bg-white text-[#0284C7] rounded-r-full shadow-md flex items-center justify-center opacity-85 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:w-11 active:scale-95"
+        className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-12 h-20 md:w-14 md:h-24 bg-white/90 hover:bg-white text-celeste-deep rounded-r-full shadow-lg flex items-center justify-center opacity-0 md:opacity-60 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:w-16 active:scale-95"
       >
-        <ChevronLeft className="w-6 h-6" />
+        <ChevronLeft className="w-7 h-7 md:w-8 md:h-8" />
       </button>
       <button
         type="button"
         onClick={handleNext}
         aria-label="Siguiente banner"
-        className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-10 h-16 bg-white/95 hover:bg-white text-[#0284C7] rounded-l-full shadow-md flex items-center justify-center opacity-85 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:w-11 active:scale-95"
+        className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-12 h-20 md:w-14 md:h-24 bg-white/90 hover:bg-white text-celeste-deep rounded-l-full shadow-lg flex items-center justify-center opacity-0 md:opacity-60 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:w-16 active:scale-95"
       >
-        <ChevronRight className="w-6 h-6" />
+        <ChevronRight className="w-7 h-7 md:w-8 md:h-8" />
       </button>
 
       {/* Pagination Dots with Live Autoplay Progress */}
-      <div className="absolute bottom-14 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
         {slides.map((slide, idx) => {
           const isActive = idx === currentIndex;
           return (
@@ -194,15 +190,13 @@ export function HeroCarousel({ initialBanners = [] }: HeroCarouselProps) {
               aria-label={`Ir a campaña ${idx + 1}`}
               aria-current={isActive ? 'true' : undefined}
               className={`relative h-2 rounded-full overflow-hidden transition-all duration-300 ${
-                isActive ? 'w-8 bg-white/30' : 'w-2 bg-white/50 hover:bg-white/80'
+                isActive ? 'w-10 bg-white/40' : 'w-2.5 bg-white/50 hover:bg-white/80'
               }`}
             >
               {isActive && (
                 <span
                   key={`${slide.id}-${isPaused ? 'paused' : 'play'}`}
-                  className={`absolute inset-0 rounded-full bg-[#24B3F0] ${
-                    isPaused ? '' : 'hero-dot-progress'
-                  }`}
+                  className={`absolute inset-0 rounded-full bg-celeste ${isPaused ? '' : 'hero-dot-progress'}`}
                 />
               )}
             </button>
